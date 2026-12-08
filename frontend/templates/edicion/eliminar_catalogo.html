@@ -1,0 +1,13 @@
+{% extends 'edicion/base.html' %}
+
+{% block contenido_editor %}
+    <form class="formulario editor__formulario" method="post">
+        {% csrf_token %}
+        <h2>{{ entrada.titulo }}</h2>
+        <p>Se eliminará este {{ tipo }} del catálogo junto con sus detalles e imágenes.</p>
+        <div class="editor__acciones">
+            <button class="boton editor__boton--eliminar" type="submit">Confirmar eliminación</button>
+            <a class="boton editor__boton" href="{{ regreso }}">Cancelar</a>
+        </div>
+    </form>
+{% endblock %}

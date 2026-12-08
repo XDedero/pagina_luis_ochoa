@@ -11,13 +11,16 @@
 {% endblock %}
 
 {% block accion_editor %}
-    {% if editar_carrusel or enlace_buzon %}
+    {% if editar_carrusel or enlace_buzon or enlace_eliminar %}
         <div class="editor__acciones">
             {% if editar_carrusel %}
                 <a class="boton editor__boton" href="{{ editar_carrusel }}">Configurar carrusel</a>
             {% endif %}
             {% if enlace_buzon %}
                 <a class="boton editor__boton" href="{{ enlace_buzon }}">Buzón de solicitudes</a>
+            {% endif %}
+            {% if enlace_eliminar %}
+                <a class="boton editor__boton--eliminar" href="{{ enlace_eliminar }}">Eliminar {{ tipo_catalogo }}</a>
             {% endif %}
         </div>
     {% endif %}

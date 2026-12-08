@@ -123,6 +123,42 @@ class EdicionTests(TestCase):
                 self.assertEqual(imagen['Content-Type'], 'image/webp')
                 self.assertEqual(Image.open(BytesIO(imagen.content)).size, (1280, 640))
 
+    def test_elimina_servicios_y_proyectos_con_confirmacion_y_limpia_sus_imagenes(self):
+        self.client.force_login(self.admin)
+        visitante = Client()
+        visitante.force_login(self.normal)
+        cliente_csrf = Client(enforce_csrf_checks=True)
+        cliente_csrf.force_login(self.admin)
+
+        for tipo, otro_tipo in (('servicio', 'proyecto'), ('proyecto', 'servicio')):
+            with self.subTest(tipo=tipo):
+                datos = self.datos_catalogo(2)
+                datos['titulo'] = f'Entrada para eliminar ({tipo})'
+                self.client.post(reverse('agregar_catalogo', args=[tipo]), datos)
+                entrada = EntradaCatalogo.objects.get(tipo=tipo, titulo=datos['titulo'])
+                foto = entrada.detalles.first().fotos.get()
+                ruta = reverse('eliminar_catalogo', args=[tipo, entrada.pk])
+                catalogo = reverse('gestionar_catalogo', args=[tipo])
+
+                self.assertContains(self.client.get(catalogo), ruta)
+                self.assertContains(self.client.get(reverse('editar_catalogo', args=[tipo, entrada.pk])), ruta)
+                self.assertContains(self.client.get(ruta), 'Confirmar eliminación')
+                self.assertEqual(visitante.get(ruta).status_code, 403)
+                self.assertEqual(visitante.post(ruta).status_code, 403)
+                self.assertEqual(cliente_csrf.post(ruta).status_code, 403)
+                self.assertEqual(self.client.post(reverse('eliminar_catalogo', args=[otro_tipo, entrada.pk])).status_code, 404)
+                self.assertContains(visitante.get(reverse('inicio')), entrada.titulo)
+                self.assertTrue(foto.archivo.storage.exists(foto.archivo.name))
+
+                with self.captureOnCommitCallbacks(execute=True):
+                    respuesta = self.client.post(ruta, follow=True)
+                self.assertRedirects(respuesta, catalogo)
+                self.assertContains(respuesta, 'Se eliminó')
+                self.assertFalse(EntradaCatalogo.objects.filter(pk=entrada.pk).exists())
+                self.assertFalse(foto.archivo.storage.exists(foto.archivo.name))
+                self.assertNotContains(visitante.get(reverse('inicio')), entrada.titulo)
+                self.assertEqual(self.client.get(ruta).status_code, 404)
+
     def test_publica_png_con_transparencia_de_color_sin_recortar_el_lienzo(self):
         self.client.force_login(self.admin)
         original = Image.new('RGB', (32, 12), 'white')

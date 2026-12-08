@@ -38,16 +38,21 @@ body {
     width: 4.75rem;
     height: 2.875rem;
     place-content: center;
-    border: 1px solid #f1f4f7;
+    border: 1px solid var(--acento-borde, #748fa9);
     border-radius: 0.55rem;
-    background: linear-gradient(145deg, #edf1f5, #c6cfd9);
-    box-shadow: 0 3px 8px rgb(14 22 32 / 25%);
+    background: transparent;
+}
+
+.site-nav__logo:is(:hover, :focus-visible) {
+    border-color: var(--nav-indicador, #b5d8fc);
+    background: var(--nav-boton-fondo, #364554);
 }
 
 .site-nav__logo img {
     display: block;
-    width: 3.375rem;
+    width: 3.5rem;
     height: auto;
+    filter: drop-shadow(0 0 1px rgb(229 241 255 / 65%));
     transition: transform 180ms ease;
 }
 

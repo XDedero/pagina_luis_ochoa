@@ -17,7 +17,7 @@
         <form method="post" action="{% url 'detalle_mensaje' solicitud.pk %}">
             {% csrf_token %}
             <input type="hidden" name="accion" value="eliminar">
-            <button class="boton buzon__eliminar" type="submit">Eliminar solicitud</button>
+            <button class="boton editor__boton--eliminar" type="submit">Eliminar solicitud</button>
         </form>
     </div>
 {% endblock %}

@@ -88,6 +88,9 @@ def configurar_catalogo(request, tipo, pk=None):
         ]
         if valido and detalles_validos and all(fotos_validas):
             with transaction.atomic():
+                if pk is not None:
+                    # Bloquea la entrada para que no se elimine mientras se guardan sus detalles.
+                    get_object_or_404(EntradaCatalogo.objects.select_for_update(), tipo=tipo, pk=pk)
                 form.save()
                 detalles.save()
                 for fila, fotos in filas:
@@ -100,12 +103,36 @@ def configurar_catalogo(request, tipo, pk=None):
         'titulo': f'Editar {tipo}' if pk is not None else f'Agregar {tipo}',
         'regreso': reverse('gestionar_catalogo', kwargs={'tipo': tipo}),
         'etiqueta_regreso': seccion,
+        'enlace_eliminar': reverse('eliminar_catalogo', args=[tipo, pk]) if pk is not None else '',
+        'tipo_catalogo': tipo,
         'form': form,
         'detalles': detalles,
         'filas': filas,
         'plantilla_detalle': plantilla,
         'plantilla_fotos': obtener_fotos_formset(plantilla),
         'subelemento': subelemento,
+    })
+
+
+@never_cache
+@solo_administrador
+@require_http_methods(['GET', 'HEAD', 'POST'])
+def eliminar_catalogo(request, tipo, pk):
+    _, seccion, _, _ = obtener_catalogo(tipo)
+    if request.method == 'POST':
+        with transaction.atomic():
+            entrada = get_object_or_404(EntradaCatalogo.objects.select_for_update(), tipo=tipo, pk=pk)
+            entrada.delete()
+        messages.success(request, f'Se eliminó «{entrada.titulo}» del catálogo.')
+        return redirect('gestionar_catalogo', tipo=tipo)
+
+    entrada = get_object_or_404(EntradaCatalogo, tipo=tipo, pk=pk)
+    return render(request, 'edicion/eliminar_catalogo.html', {
+        'titulo': f'Eliminar {tipo}',
+        'regreso': reverse('gestionar_catalogo', args=[tipo]),
+        'etiqueta_regreso': seccion,
+        'entrada': entrada,
+        'tipo': tipo,
     })
 
 

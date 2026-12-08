@@ -64,6 +64,7 @@
 
 .editor__catalogo li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.875rem;
@@ -199,6 +200,10 @@
     flex-wrap: wrap;
     gap: 0.625rem;
     margin-top: 1.5rem;
+}
+
+.editor__acciones--fila {
+    margin: 0 0 0 auto;
 }
 
 .editor .errorlist {
@@ -385,13 +390,13 @@
     margin-top: 0.65rem;
 }
 
-.buzon__eliminar {
+.editor__boton--eliminar {
     border-color: #a9676e;
     background: transparent;
     color: var(--error-texto, #ffb5ba);
 }
 
-.buzon__eliminar:is(:hover, :focus-visible) {
+.editor__boton--eliminar:is(:hover, :focus-visible) {
     background: #612d34;
     color: #fff;
 }

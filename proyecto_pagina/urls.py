@@ -13,7 +13,7 @@ from app_web.views import (
 )
 from app_web.vistas_edicion import (
     buzon_mensajes, configurar_carrusel, configurar_catalogo, configurar_cuenta, configurar_datos,
-    detalle_mensaje, gestionar_catalogo,
+    detalle_mensaje, eliminar_catalogo, gestionar_catalogo,
 )
 
 urlpatterns = [
@@ -35,6 +35,7 @@ urlpatterns = [
     path('configuracion/catalogo/<str:tipo>/', gestionar_catalogo, name='gestionar_catalogo'),
     path('configuracion/catalogo/<str:tipo>/agregar/', configurar_catalogo, name='agregar_catalogo'),
     path('configuracion/catalogo/<str:tipo>/<int:pk>/', configurar_catalogo, name='editar_catalogo'),
+    path('configuracion/catalogo/<str:tipo>/<int:pk>/eliminar/', eliminar_catalogo, name='eliminar_catalogo'),
     path('imagenes/catalogo/<int:pk>.webp', imagen_publicada, name='foto_catalogo'),
     path('imagenes/catalogo/<int:pk>.png', imagen_publicada, {'formato': 'png'}, name='foto_catalogo_compatible'),
     path('imagenes/carrusel/<int:pk>.webp', imagen_publicada, {'modelo': FotoCarrusel}, name='foto_carrusel'),

@@ -9,13 +9,23 @@
 {% endblock %}
 
 {% block contenido_editor %}
+    {% for mensaje in messages %}
+        <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+    {% endfor %}
+
     <ul class="editor__catalogo">
         {% for entrada in entradas %}
             <li>
                 <span>{{ entrada.titulo }}</span>
-                <a class="boton editor__boton" href="{% url 'editar_catalogo' tipo entrada.pk %}"
-                    aria-label="Editar {{ entrada.titulo }}">Editar</a>
+                <div class="editor__acciones editor__acciones--fila">
+                    <a class="boton editor__boton" href="{% url 'editar_catalogo' tipo entrada.pk %}"
+                        aria-label="Editar {{ entrada.titulo }}">Editar</a>
+                    <a class="boton editor__boton--eliminar" href="{% url 'eliminar_catalogo' tipo entrada.pk %}"
+                        aria-label="Eliminar {{ entrada.titulo }}">Eliminar</a>
+                </div>
             </li>
+        {% empty %}
+            <li>No hay {{ ancla }} en el catálogo.</li>
         {% endfor %}
     </ul>
 {% endblock %}
