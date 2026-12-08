@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv(BASE_DIR / '.env')
+load_dotenv(BASE_DIR / '.env', override=('test' not in sys.argv))
 
 
 def env_bool(nombre, defecto=False):
@@ -202,13 +202,15 @@ STORAGES = {
 }
 
 # Correo electrónico (SMTP para solicitudes de clientes y respuestas del administrador)
-ADMIN_SOLICITUDES_EMAIL = os.getenv('ADMIN_SOLICITUDES_EMAIL', '').strip() or 'csmiller2026@gmail.com'
+ADMIN_SOLICITUDES_EMAIL = os.getenv('ADMIN_SOLICITUDES_EMAIL', '').strip() or 'pendejonmierdero@gmail.com'
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
 EMAIL_USE_SSL = env_bool('EMAIL_USE_SSL', False)
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '').strip()
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '').strip()
+if 'gmail.com' in EMAIL_HOST.lower():
+    EMAIL_HOST_PASSWORD = EMAIL_HOST_PASSWORD.replace(' ', '')
 DEFAULT_FROM_EMAIL = (
     os.getenv('DEFAULT_FROM_EMAIL', '').strip()
     or EMAIL_HOST_USER

@@ -16,6 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_safe
 
+from .correo import enviar_correo_sistema
 from .edicion import (
     CamposEmpresaFormSet, CarruselSeccionForm, ConfigurarCuentaForm, CorreoSolicitudesAdminForm,
     DatosEmpresaForm, DetallesFormSet, FotosCarruselFormSet, ProyectoForm, RespuestaSolicitudForm,
@@ -282,7 +283,7 @@ def _enviar_respuesta_correo(solicitud, asunto, mensaje):
         reply_to=reply_to,
     )
     correo.attach_alternative(cuerpo_html, 'text/html')
-    correo.send(fail_silently=False)
+    enviar_correo_sistema(correo)
 
 
 @never_cache

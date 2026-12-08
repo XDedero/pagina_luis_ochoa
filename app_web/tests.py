@@ -4,11 +4,13 @@ from unittest.mock import MagicMock, patch
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.files.base import ContentFile
+from django.core.mail import EmailMultiAlternatives
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from storage3.exceptions import StorageException
 
 from .almacenamiento import SupabaseStorage
+from .correo import enviar_correo_sistema
 from .models import (
     AdministradorSitio, CorreoCuenta, RespuestaSolicitud, SolicitudServicio,
     obtener_correo_solicitudes_admin,
@@ -81,7 +83,7 @@ class SolicitudServicioTests(TestCase):
 
         self.assertEqual(len(mail.outbox), 1)
         correo_admin = mail.outbox[0]
-        self.assertEqual(correo_admin.to, ['csmiller2026@gmail.com'])
+        self.assertEqual(correo_admin.to, ['pendejonmierdero@gmail.com'])
         self.assertEqual(correo_admin.reply_to, ['cliente@example.com'])
         self.assertIn('Industrias Sur SpA', correo_admin.subject)
         self.assertIn('cliente@example.com', correo_admin.body)
@@ -463,3 +465,42 @@ class CambioContrasenaTests(TestCase):
             )
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, 'No se pudo enviar el correo en este momento.')
+
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
+        EMAIL_HOST='smtp.gmail.com',
+        EMAIL_HOST_USER='pendejonmierdero@gmail.com',
+        EMAIL_HOST_PASSWORD='abcd efgh ijkl mnop',
+    )
+    def test_envio_smtp_limpia_espacios_de_app_password_gmail(self):
+        mensaje = EmailMultiAlternatives(
+            subject='Prueba',
+            body='Contenido',
+            from_email='pendejonmierdero@gmail.com',
+            to=['cliente@example.com'],
+        )
+        with patch('app_web.correo.get_connection') as mock_conn, patch.object(
+            EmailMultiAlternatives, 'send', return_value=1,
+        ):
+            enviar_correo_sistema(mensaje)
+        self.assertEqual(mock_conn.call_args.kwargs['password'], 'abcdefghijklmnop')
+
+    @override_settings(
+        DEBUG=True,
+        EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend',
+        EMAIL_HOST='smtp.gmail.com',
+        EMAIL_HOST_USER='pendejonmierdero@gmail.com',
+        EMAIL_HOST_PASSWORD='clave-normal',
+    )
+    def test_error_autenticacion_gmail_en_debug_explica_app_password_y_muestra_enlace(self):
+        with patch('app_web.correo.get_connection'), patch.object(
+            EmailMultiAlternatives, 'send', side_effect=smtplib.SMTPAuthenticationError(535, b'5.7.8 BadCredentials'),
+        ), patch('sys.stderr.write') as mock_stderr:
+            respuesta = self.client.post(
+                reverse('solicitar_cambio_contrasena'),
+                {'email': 'cliente@example.com'},
+            )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Contraseña de aplicación')
+        salida_consola = ''.join(call.args[0] for call in mock_stderr.call_args_list)
+        self.assertIn('/cambiar-contrasena/', salida_consola)

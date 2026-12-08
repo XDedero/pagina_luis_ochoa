@@ -356,7 +356,7 @@ class EdicionTests(TestCase):
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     def test_administrador_cambia_correo_receptor_y_llegan_solicitudes_ahi(self):
         ruta = reverse('configurar_cuenta')
-        self.assertEqual(obtener_correo_solicitudes_admin(), 'csmiller2026@gmail.com')
+        self.assertEqual(obtener_correo_solicitudes_admin(), 'pendejonmierdero@gmail.com')
 
         self.client.force_login(self.normal)
         self.assertEqual(
@@ -370,7 +370,7 @@ class EdicionTests(TestCase):
         self.client.force_login(self.admin)
         pagina_cuenta = self.client.get(ruta)
         self.assertContains(pagina_cuenta, 'Correo receptor de solicitudes')
-        self.assertContains(pagina_cuenta, 'csmiller2026@gmail.com')
+        self.assertContains(pagina_cuenta, 'pendejonmierdero@gmail.com')
 
         respuesta = self.client.post(ruta, {
             'accion': 'correo_solicitudes',

@@ -18,6 +18,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from PIL import Image
 
+from .correo import ErrorAutenticacionGmail, enviar_correo_sistema
 from .forms import (
     InicioSesionForm, NuevaContrasenaForm, RegistroForm, SolicitarCambioContrasenaForm, SolicitudServicioForm,
 )
@@ -73,7 +74,7 @@ def _notificar_solicitud_correo_admin(solicitud, request):
     )
     correo.attach_alternative(cuerpo_html, 'text/html')
     try:
-        correo.send(fail_silently=False)
+        enviar_correo_sistema(correo)
     except (smtplib.SMTPException, OSError):
         return False
     solicitud.notificacion_enviada = True
@@ -223,7 +224,10 @@ def solicitar_cambio_contrasena(request):
             )
             mensaje.attach_alternative(cuerpo_html, 'text/html')
             try:
-                mensaje.send(fail_silently=False)
+                enviar_correo_sistema(mensaje)
+            except ErrorAutenticacionGmail as error:
+                error_envio = True
+                form.add_error(None, str(error))
             except (smtplib.SMTPException, OSError):
                 error_envio = True
                 form.add_error(

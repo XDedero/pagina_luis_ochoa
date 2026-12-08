@@ -8,7 +8,7 @@ from django.db import models, transaction
 from django.db.models.signals import post_delete
 
 
-CORREO_SOLICITUDES_POR_DEFECTO = 'csmiller2026@gmail.com'
+CORREO_SOLICITUDES_POR_DEFECTO = 'pendejonmierdero@gmail.com'
 
 
 def ruta_foto_catalogo(instance, filename):
