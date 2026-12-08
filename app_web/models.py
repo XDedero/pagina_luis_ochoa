@@ -7,6 +7,8 @@ from django.core.validators import MinValueValidator, RegexValidator, validate_e
 from django.db import models, transaction
 from django.db.models.signals import post_delete
 
+from .paletas import OPCIONES_PALETA, PALETA_POR_DEFECTO
+
 
 CORREO_SOLICITUDES_POR_DEFECTO = 'pendejonmierdero@gmail.com'
 
@@ -31,6 +33,13 @@ class SolicitudServicio(models.Model):
     nombre = models.CharField('nombre o empresa', max_length=150, blank=True)
     correo = models.EmailField('correo electrónico', max_length=254)
     telefono = models.CharField('teléfono', max_length=40, blank=True)
+    whatsapp_numero = models.CharField(
+        'número de WhatsApp', max_length=16, blank=True,
+        validators=[RegexValidator(
+            r'\A\+[1-9][0-9]{6,14}\Z', 'Ingresa un número de WhatsApp válido con código de país.',
+        )],
+    )
+    servicio_solicitado = models.CharField('servicio solicitado', max_length=160, blank=True)
     descripcion = models.TextField('descripción del servicio', max_length=3000)
     notificacion_enviada = models.BooleanField('notificación enviada al correo', default=False)
     leida = models.BooleanField('leída', default=False)
@@ -46,6 +55,10 @@ class SolicitudServicio(models.Model):
     def __str__(self):
         emisor = self.nombre or self.correo
         return f'{emisor} ({self.correo})'
+
+    @property
+    def enlace_whatsapp(self):
+        return f'https://wa.me/{self.whatsapp_numero.removeprefix("+")}' if self.whatsapp_numero else ''
 
 
 class RespuestaSolicitud(models.Model):
@@ -129,6 +142,12 @@ class DatosEmpresa(models.Model):
     color_texto = models.CharField(
         'Color general del texto', max_length=7, blank=True,
         validators=[RegexValidator(r'\A#[0-9a-fA-F]{6}\Z', 'Selecciona un color válido.')],
+    )
+    paleta_colores = models.CharField(
+        'Paleta de colores del sitio',
+        max_length=24,
+        choices=OPCIONES_PALETA,
+        default=PALETA_POR_DEFECTO,
     )
 
     class Meta:

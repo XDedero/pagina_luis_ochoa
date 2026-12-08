@@ -5,12 +5,15 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=4">
-<link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=4">
-<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=6">
 <script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
 <script src="{% static 'js/galeria.js' %}?v=2" defer></script>
 <script src="{% static 'js/carruseles.js' %}?v=6" defer></script>
+{% if correo_usuario_enlazado %}
+    <script src="{% static 'js/solicitud-whatsapp.js' %}" defer></script>
+{% endif %}
 <script type="importmap">
   {
     "imports": {
@@ -175,9 +178,18 @@
                     Cuenta: <strong>{{ user.username }}</strong> · Correo enlazado: <strong>{{ correo_usuario_enlazado }}</strong>
                 </p>
                 {% for campo in form %}
-                    <div class="formulario__campo">
-                        {{ campo.label_tag }}
-                        {{ campo }}
+                    <div class="formulario__campo"{% if campo.name == 'whatsapp_numero' %} data-whatsapp-campo{% endif %}>
+                        {% if campo.name == 'recibir_whatsapp' %}
+                            <label class="formulario__casilla">
+                                {{ campo }} {{ campo.label }}
+                            </label>
+                        {% else %}
+                            {{ campo.label_tag }}
+                            {{ campo }}
+                        {% endif %}
+                        {% if campo.help_text %}
+                            <small id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</small>
+                        {% endif %}
                         {{ campo.errors }}
                     </div>
                 {% endfor %}

@@ -1,4 +1,11 @@
 {% extends 'edicion/base.html' %}
+{% load static %}
+
+{% block edicion_head %}
+    {% if solicitud.whatsapp_numero %}
+        <script src="{% static 'js/solicitud-whatsapp.js' %}" defer></script>
+    {% endif %}
+{% endblock %}
 
 {% block accion_editor %}
     <div class="editor__acciones">
@@ -35,6 +42,9 @@
                     {% if solicitud.telefono %}
                         <br><strong>Teléfono:</strong> {{ solicitud.telefono }}
                     {% endif %}
+                    {% if solicitud.servicio_solicitado %}
+                        <br><strong>Servicio:</strong> {{ solicitud.servicio_solicitado }}
+                    {% endif %}
                 </p>
             </div>
             <div class="buzon__estados">
@@ -48,6 +58,16 @@
                 </time>
             </div>
         </div>
+        {% if solicitud.whatsapp_numero %}
+            <div class="buzon__cuerpo buzon__whatsapp">
+                <p><strong>Prefiere WhatsApp:</strong> <span data-numero-whatsapp>{{ solicitud.whatsapp_numero }}</span></p>
+                <div class="editor__acciones">
+                    <a class="boton buzon__boton-whatsapp" href="{{ solicitud.enlace_whatsapp }}" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>
+                    <button class="boton editor__boton" type="button" data-copiar-whatsapp hidden>Copiar número</button>
+                </div>
+                <p class="buzon__copia-estado" role="status" data-estado-whatsapp></p>
+            </div>
+        {% endif %}
         <div class="buzon__cuerpo">
             <h3>Descripción de la solicitud</h3>
             <p>{{ solicitud.descripcion|linebreaksbr }}</p>

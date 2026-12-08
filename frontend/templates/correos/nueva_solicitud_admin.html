@@ -18,6 +18,8 @@
                             {% if solicitud.nombre %}<div><strong>Nombre o empresa:</strong> {{ solicitud.nombre }}</div>{% endif %}
                             <div><strong>Correo enlazado:</strong> <a href="mailto:{{ solicitud.correo }}">{{ solicitud.correo }}</a></div>
                             {% if solicitud.telefono %}<div><strong>Teléfono:</strong> {{ solicitud.telefono }}</div>{% endif %}
+                            {% if solicitud.servicio_solicitado %}<div><strong>Servicio:</strong> {{ solicitud.servicio_solicitado }}</div>{% endif %}
+                            {% if solicitud.whatsapp_numero %}<div><strong>Canal preferido:</strong> WhatsApp</div>{% endif %}
                         </td>
                     </tr>
                 </table>

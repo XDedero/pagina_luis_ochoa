@@ -40,6 +40,7 @@
                             <div class="buzon__emisor">
                                 <strong>{{ solicitud.nombre|default:solicitud.correo }}</strong>
                                 <span>{{ solicitud.correo }}{% if solicitud.telefono %} · {{ solicitud.telefono }}{% endif %}</span>
+                                {% if solicitud.servicio_solicitado %}<span>{{ solicitud.servicio_solicitado }}</span>{% endif %}
                             </div>
                             <div class="buzon__estados">
                                 {% if not solicitud.leida %}

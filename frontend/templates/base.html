@@ -1,13 +1,13 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="es"{% if color_texto_sitio %} style="--color-texto-sitio: {{ color_texto_sitio }}"{% endif %}>
+<html lang="es" data-paleta="{{ paleta_sitio|default:'acero_ambar' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SACMIN{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/nav.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/paletas.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/nav.css' %}?v=5">
     <script src="{% static 'js/navegacion.js' %}" defer></script>
-    <script src="{% static 'js/preferencias-color.js' %}" defer></script>
     {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -65,18 +65,13 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="site-footer" id="preferencias-color">
-        <details class="preferencias-color">
-            <summary>Color del texto</summary>
-            <div class="preferencias-color__controles">
-                <label for="color-texto-personal">Tu color</label>
-                <input id="color-texto-personal" type="color" value="{{ color_texto_sitio|default:'#f4f6f8' }}">
-                <button type="button" id="restaurar-color-personal">Usar color del sitio</button>
-                {% if es_administrador_sitio %}
-                    <a href="{% url 'configurar_datos' 'apariencia' %}">Cambiar color general del sitio</a>
-                {% endif %}
-            </div>
-        </details>
+    <footer class="site-footer">
+        <div class="site-footer__contenido">
+            <p>SACMIN SpA · Electricidad y mecánica industrial</p>
+            {% if es_administrador_sitio %}
+                <a href="{% url 'configurar_cuenta' %}#paleta-colores">Cambiar paleta de colores</a>
+            {% endif %}
+        </div>
     </footer>
 
     {% block barra_escalera %}{% endblock %}

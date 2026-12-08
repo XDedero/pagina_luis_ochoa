@@ -26,10 +26,14 @@ from .models import (
     CarruselSeccion, CorreoCuenta, DatosEmpresa, DetalleCatalogo, EntradaCatalogo,
     FotoCarrusel, FotoCatalogo, obtener_correo_enlazado, obtener_correo_solicitudes_admin,
 )
+from .paletas import PALETAS_POR_CODIGO, PALETA_POR_DEFECTO
 
 
 def contexto_apariencia(request):
-    return {'color_texto_sitio': DatosEmpresa.objects.filter(pk=1).values_list('color_texto', flat=True).first()}
+    paleta = DatosEmpresa.objects.filter(pk=1).values_list('paleta_colores', flat=True).first()
+    if paleta not in PALETAS_POR_CODIGO:
+        paleta = PALETA_POR_DEFECTO
+    return {'paleta_sitio': paleta}
 
 
 def _destino_seguro(request):
@@ -56,7 +60,9 @@ def _notificar_solicitud_correo_admin(solicitud, request):
         f'Usuario: {solicitud.usuario.username if solicitud.usuario else "-"}\n'
         f'Nombre o empresa: {solicitud.nombre or "No especificado"}\n'
         f'Correo enlazado: {solicitud.correo}\n'
-        f'Teléfono: {solicitud.telefono or "No especificado"}\n\n'
+        f'Teléfono: {solicitud.telefono or "No especificado"}\n'
+        f'Servicio: {solicitud.servicio_solicitado or "No especificado"}\n'
+        f'Canal preferido: {"WhatsApp" if solicitud.whatsapp_numero else "Correo electrónico"}\n\n'
         'Descripción del servicio:\n'
         f'{solicitud.descripcion}\n\n'
         f'Ver y responder en el buzón: {enlace_buzon}\n'
@@ -101,12 +107,16 @@ def pagina(request):
             solicitud = form.save(commit=False)
             solicitud.usuario = request.user
             solicitud.correo = correo_usuario
+            servicio = form.cleaned_data['servicio']
+            solicitud.servicio_solicitado = servicio.titulo if servicio else ''
             solicitud.save()
             _notificar_solicitud_correo_admin(solicitud, request)
-            messages.success(
-                request,
-                'Recibimos tu solicitud. Te responderemos al correo electrónico enlazado a tu cuenta.',
+            confirmacion = (
+                'Recibimos tu solicitud. Registramos que prefieres recibir respuesta por WhatsApp.'
+                if solicitud.whatsapp_numero else
+                'Recibimos tu solicitud. Te responderemos al correo electrónico enlazado a tu cuenta.'
             )
+            messages.success(request, confirmacion)
             return redirect(f"{reverse('inicio')}#contacto")
     else:
         form = SolicitudServicioForm()

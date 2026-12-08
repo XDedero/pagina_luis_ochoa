@@ -17,7 +17,7 @@ body {
     display: grid;
     align-items: center;
     padding: clamp(1rem, 5vw, 4rem) max(1rem, 4vw);
-    background: radial-gradient(ellipse at 20% 0%, #394b5c, var(--fondo) 65%);
+    background: radial-gradient(ellipse at 20% 0%, var(--resplandor, #394b5c), var(--fondo) 65%);
 }
 
 .acceso__panel {
@@ -26,13 +26,14 @@ body {
     width: min(100%, 62rem);
     margin-inline: auto;
     overflow: hidden;
-    border: 1px solid #657484;
+    border: 1px solid var(--borde-acento, #657484);
     border-radius: 1rem;
     background: var(--superficie);
     box-shadow: 0 1.25rem 3.5rem rgb(12 19 26 / 36%);
 }
 
 .acceso__fotografia {
+    --tinta: var(--seccion-oscura-tinta, #ffffff);
     position: relative;
     isolation: isolate;
     display: grid;
@@ -40,6 +41,7 @@ body {
     margin: 0;
     padding: clamp(1.5rem, 4vw, 2.75rem);
     background: var(--carbon);
+    color: var(--tinta);
 }
 
 .acceso__fotografia picture,
@@ -60,7 +62,7 @@ body {
 }
 
 .acceso__fotografia::after {
-    background: linear-gradient(0deg, rgb(13 25 37 / 96%), rgb(13 25 37 / 10%) 68%);
+    background: linear-gradient(0deg, rgb(var(--hero-rgb, 13 25 37) / 96%), rgb(var(--hero-rgb, 13 25 37) / 10%) 68%);
     content: "";
 }
 
@@ -75,7 +77,7 @@ body {
 }
 
 .acceso__fotografia .rotulo {
-    color: var(--color-texto-activo, var(--ambar));
+    color: var(--ambar);
 }
 
 .acceso__contenido {
@@ -121,7 +123,7 @@ body {
 .acceso__alternativa {
     margin-top: 1.375rem;
     padding-top: 1.125rem;
-    border-top: 1px solid #657484;
+    border-top: 1px solid var(--borde-acento, #657484);
     text-align: center;
 }
 
@@ -132,13 +134,13 @@ body {
 }
 
 .acceso__enlace {
-    border-color: #72899f;
-    color: var(--color-texto-activo, var(--acento-claro));
+    border-color: var(--acento-borde, #72899f);
+    color: var(--acento-claro);
 }
 
 .acceso__enlace:is(:hover, :focus-visible) {
-    background: #3b5269;
-    color: var(--tinta);
+    background: var(--acero);
+    color: var(--boton-enviar-tinta, #fff);
 }
 
 .acceso__enlace:focus-visible {
@@ -162,7 +164,7 @@ body {
     }
 
     .acceso__fotografia::after {
-        background: linear-gradient(90deg, rgb(13 25 37 / 98%), rgb(13 25 37 / 30%));
+        background: linear-gradient(90deg, rgb(var(--hero-rgb, 13 25 37) / 98%), rgb(var(--hero-rgb, 13 25 37) / 30%));
     }
 
     .acceso__contenido {

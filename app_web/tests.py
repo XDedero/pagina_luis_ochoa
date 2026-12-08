@@ -12,7 +12,7 @@ from storage3.exceptions import StorageException
 from .almacenamiento import SupabaseStorage
 from .correo import enviar_correo_sistema
 from .models import (
-    AdministradorSitio, CorreoCuenta, RespuestaSolicitud, SolicitudServicio,
+    AdministradorSitio, CorreoCuenta, EntradaCatalogo, RespuestaSolicitud, SolicitudServicio,
     obtener_correo_solicitudes_admin,
 )
 
@@ -114,6 +114,58 @@ class SolicitudServicioTests(TestCase):
         self.assertContains(respuesta_tel, 'Ingresa un número de teléfono válido.')
         self.assertContains(respuesta_tel, descripcion)
         self.assertFalse(SolicitudServicio.objects.exists())
+
+    def test_solicitud_con_un_servicio_nuevo_y_preferencia_whatsapp(self):
+        self.client.force_login(self.cliente)
+        servicio = EntradaCatalogo.objects.create(tipo=EntradaCatalogo.Tipo.SERVICIO, titulo='Informática')
+        portada = self.client.get(reverse('inicio'))
+        self.assertContains(portada, f'<option value="{servicio.pk}">Informática</option>', html=True)
+        self.assertContains(portada, 'Recibir respuesta por WhatsApp')
+
+        confirmacion = self.client.post(reverse('inicio'), {
+            'servicio': servicio.pk,
+            'recibir_whatsapp': 'on',
+            'whatsapp_numero': '+56 9 7654 3210',
+            'descripcion': 'Revisión de un equipo en terreno.',
+        }, follow=True)
+        self.assertRedirects(confirmacion, '/#contacto')
+        self.assertContains(confirmacion, 'prefieres recibir respuesta por WhatsApp')
+        solicitud = SolicitudServicio.objects.get()
+        self.assertEqual(solicitud.whatsapp_numero, '+56976543210')
+        self.assertIn('Servicio: Informática', mail.outbox[0].body)
+
+        servicio.delete()
+        admin = get_user_model().objects.create_user('administrador')
+        AdministradorSitio.objects.create(usuario=admin)
+        self.client.force_login(admin)
+        detalle = self.client.get(reverse('detalle_mensaje', args=[solicitud.pk]))
+        self.assertContains(detalle, 'Informática')
+        self.assertContains(detalle, 'href="https://wa.me/56976543210"')
+        self.assertContains(detalle, 'Copiar número')
+        self.assertContains(detalle, 'Responder por correo electrónico')
+
+    def test_valida_servicio_y_numero_whatsapp_solo_si_se_solicita(self):
+        self.client.force_login(self.cliente)
+        proyecto = EntradaCatalogo.objects.filter(tipo=EntradaCatalogo.Tipo.PROYECTO).first()
+        descripcion = 'Necesito una cotización.'
+        for numero in ('', '9 7654 3210', '+000 7654 3210'):
+            with self.subTest(numero=numero):
+                respuesta = self.client.post(reverse('inicio'), {
+                    'servicio': proyecto.pk,
+                    'recibir_whatsapp': 'on',
+                    'whatsapp_numero': numero,
+                    'descripcion': descripcion,
+                })
+                self.assertIn('servicio', respuesta.context['form'].errors)
+                self.assertIn('whatsapp_numero', respuesta.context['form'].errors)
+        self.assertFalse(SolicitudServicio.objects.exists())
+
+        respuesta = self.client.post(reverse('inicio'), {
+            'whatsapp_numero': '+56 9 7654 3210',
+            'descripcion': descripcion,
+        })
+        self.assertRedirects(respuesta, '/#contacto')
+        self.assertEqual(SolicitudServicio.objects.get().whatsapp_numero, '')
 
     def test_las_rutas_anteriores_abren_la_seccion_correspondiente(self):
         secciones = {'servicios': 'servicios', 'proyectos': 'proyectos',
@@ -261,6 +313,7 @@ class BuzonMensajesTests(TestCase):
         detalle_url = reverse('detalle_mensaje', args=[self.solicitud.pk])
         detalle = self.client.get(detalle_url)
         self.assertEqual(detalle.status_code, 200)
+        self.assertNotContains(detalle, 'Copiar número')
         self.solicitud.refresh_from_db()
         self.assertTrue(self.solicitud.leida)
 

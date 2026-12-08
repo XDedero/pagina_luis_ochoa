@@ -5,6 +5,9 @@
     {% if detalles or campos or fotos_carrusel %}
         <script src="{% static 'js/editor.js' %}?v=2" defer></script>
     {% endif %}
+    {% if form_paleta %}
+        <script src="{% static 'js/selector-paleta.js' %}?v=1" defer></script>
+    {% endif %}
 {% endblock %}
 
 {% block accion_editor %}
@@ -21,10 +24,44 @@
 {% endblock %}
 
 {% block contenido_editor %}
-    {% if form_correo_solicitudes %}
+    {% if form_correo_solicitudes or form_paleta %}
         {% for mensaje in messages %}
             <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
         {% endfor %}
+    {% endif %}
+
+    {% if form_paleta %}
+        <form class="formulario editor__formulario buzon__detalle" id="paleta-colores" method="post" data-selector-paleta>
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="paleta_colores">
+            <h2>Paleta de colores de la página</h2>
+            {{ form_paleta.non_field_errors }}
+            {{ form_paleta.paleta_colores.errors }}
+            <div class="paletas-grid" role="radiogroup" aria-label="Paletas de colores de la página">
+                {% for paleta in catalogo_paletas %}
+                    <label class="paleta-opcion">
+                        <span class="paleta-opcion__cabecera">
+                            <input type="radio" name="paleta_colores" value="{{ paleta.codigo }}"
+                                {% if form_paleta.paleta_colores.value == paleta.codigo %}checked{% endif %}>
+                            <span>{{ paleta.nombre }}</span>
+                        </span>
+                        <span class="paleta-opcion__descripcion">{{ paleta.descripcion }}</span>
+                        <span class="paleta-opcion__muestras" aria-hidden="true">
+                            {% for color in paleta.muestras %}
+                                <span class="paleta-opcion__muestra" style="background: {{ color }};"></span>
+                            {% endfor %}
+                        </span>
+                    </label>
+                {% endfor %}
+            </div>
+            <div class="editor__acciones">
+                <button class="boton boton--acento" type="submit">Aplicar paleta de colores</button>
+                <button class="boton editor__boton" type="submit" name="restaurar_paleta" value="1">Restaurar paleta original</button>
+            </div>
+        </form>
+    {% endif %}
+
+    {% if form_correo_solicitudes %}
         <form class="formulario editor__formulario buzon__detalle" id="correo-solicitudes" method="post">
             {% csrf_token %}
             <input type="hidden" name="accion" value="correo_solicitudes">
@@ -39,7 +76,7 @@
 
     <form class="formulario editor__formulario" method="post"{% if detalles or fotos_carrusel %} enctype="multipart/form-data"{% endif %}>
         {% csrf_token %}
-        {% if form_correo_solicitudes %}
+        {% if form_correo_solicitudes or form_paleta %}
             <h2>Credenciales de acceso</h2>
         {% else %}
             {% for mensaje in messages %}
@@ -111,9 +148,6 @@
 
         <div class="editor__acciones">
             <button class="boton boton--acento" type="submit">Guardar cambios</button>
-            {% if apariencia %}
-                <button class="boton editor__boton" type="submit" name="restaurar_color" value="1">Restaurar colores originales</button>
-            {% endif %}
             <a class="boton editor__boton" href="{{ regreso }}">Cancelar</a>
         </div>
     </form>

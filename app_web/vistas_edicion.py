@@ -19,13 +19,14 @@ from django.views.decorators.http import require_http_methods, require_safe
 from .correo import enviar_correo_sistema
 from .edicion import (
     CamposEmpresaFormSet, CarruselSeccionForm, ConfigurarCuentaForm, CorreoSolicitudesAdminForm,
-    DatosEmpresaForm, DetallesFormSet, FotosCarruselFormSet, ProyectoForm, RespuestaSolicitudForm,
-    ServicioForm, obtener_fotos_formset,
+    DatosEmpresaForm, DetallesFormSet, FotosCarruselFormSet, PaletaSitioForm, ProyectoForm,
+    RespuestaSolicitudForm, ServicioForm, obtener_fotos_formset,
 )
 from .models import (
     CarruselSeccion, DatosEmpresa, EntradaCatalogo, FotoCarrusel, RespuestaSolicitud,
     SolicitudServicio, obtener_correo_solicitudes_admin,
 )
+from .paletas import PALETAS_POR_CODIGO, PALETAS_SITIO, PALETA_POR_DEFECTO
 from .permisos import solo_administrador
 
 
@@ -115,14 +116,12 @@ def configurar_catalogo(request, tipo, pk=None):
 def configurar_datos(request, seccion):
     if seccion not in SECCIONES:
         raise Http404
+    if seccion == 'apariencia':
+        return redirect(f"{reverse('configurar_cuenta')}#paleta-colores")
 
     empresa = DatosEmpresa.objects.get(pk=1)
-    apariencia = seccion == 'apariencia'
-    regreso = enlace_seccion('preferencias-color' if apariencia else seccion)
+    regreso = enlace_seccion(seccion)
     datos = request.POST if request.method == 'POST' else None
-    if apariencia and datos is not None and 'restaurar_color' in datos:
-        datos = datos.copy()
-        datos['color_texto'] = ''
     form = DatosEmpresaForm(datos, instance=empresa, seccion=seccion)
     campos = CamposEmpresaFormSet(datos, instance=empresa) if seccion == 'sobre-nosotros' else None
     if datos is not None:
@@ -142,7 +141,6 @@ def configurar_datos(request, seccion):
         'regreso': regreso,
         'form': form,
         'campos': campos,
-        'apariencia': apariencia,
         'editar_carrusel': reverse('configurar_carrusel', args=[seccion]) if seccion == 'sobre-nosotros' else '',
         'enlace_buzon': reverse('buzon_mensajes') if seccion == 'contacto' else '',
     })
@@ -190,9 +188,31 @@ def configurar_carrusel(request, seccion):
 @override('es')
 def configurar_cuenta(request):
     admin_sitio = request.user.administracion_sacmin
-    if request.method == 'POST' and request.POST.get('accion') == 'correo_solicitudes':
+    empresa = DatosEmpresa.objects.get(pk=1)
+    accion = request.POST.get('accion') if request.method == 'POST' else None
+
+    if accion == 'paleta_colores':
+        form = ConfigurarCuentaForm(None, usuario=request.user)
+        form_correo = CorreoSolicitudesAdminForm(instance=admin_sitio)
+        if 'restaurar_paleta' in request.POST:
+            empresa.paleta_colores = PALETA_POR_DEFECTO
+            empresa.save(update_fields=['paleta_colores'])
+            messages.success(request, 'Se restauró la paleta de colores original del sitio.')
+            return redirect(f"{reverse('configurar_cuenta')}#paleta-colores")
+        form_paleta = PaletaSitioForm(request.POST, instance=empresa)
+        if form_paleta.is_valid():
+            actualizada = form_paleta.save(commit=False)
+            actualizada.save(update_fields=['paleta_colores'])
+            nombre_paleta = PALETAS_POR_CODIGO[actualizada.paleta_colores]['nombre']
+            messages.success(
+                request,
+                f'Se aplicó la paleta "{nombre_paleta}" para todos los visitantes.',
+            )
+            return redirect(f"{reverse('configurar_cuenta')}#paleta-colores")
+    elif accion == 'correo_solicitudes':
         form_correo = CorreoSolicitudesAdminForm(request.POST, instance=admin_sitio)
         form = ConfigurarCuentaForm(None, usuario=request.user)
+        form_paleta = PaletaSitioForm(instance=empresa)
         if form_correo.is_valid():
             actualizado = form_correo.save()
             messages.success(
@@ -204,6 +224,7 @@ def configurar_cuenta(request):
         datos = request.POST if request.method == 'POST' else None
         form = ConfigurarCuentaForm(datos, usuario=request.user)
         form_correo = CorreoSolicitudesAdminForm(instance=admin_sitio)
+        form_paleta = PaletaSitioForm(instance=empresa)
         if datos is not None and form.is_valid():
             usuario = form.guardar()
             if usuario is not None:
@@ -216,6 +237,8 @@ def configurar_cuenta(request):
         'regreso': enlace_seccion('inicio'),
         'form': form,
         'form_correo_solicitudes': form_correo,
+        'form_paleta': form_paleta,
+        'catalogo_paletas': PALETAS_SITIO,
         'enlace_buzon': reverse('buzon_mensajes'),
     })
 

@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils.translation import override
 
-from .models import CorreoCuenta, SolicitudServicio
+from .models import CorreoCuenta, EntradaCatalogo, SolicitudServicio
 
 
 Usuario = get_user_model()
@@ -138,9 +138,29 @@ class RegistroForm(CredencialesForm):
 
 
 class SolicitudServicioForm(forms.ModelForm):
+    servicio = forms.ModelChoiceField(
+        label='Servicio (opcional)',
+        queryset=EntradaCatalogo.objects.filter(tipo=EntradaCatalogo.Tipo.SERVICIO),
+        empty_label='Seleccionar servicio',
+        required=False,
+        error_messages={'invalid_choice': 'Selecciona un servicio disponible en el listado.'},
+    )
+    recibir_whatsapp = forms.BooleanField(label='Recibir respuesta por WhatsApp', required=False)
+    whatsapp_numero = forms.CharField(
+        label='Número de WhatsApp',
+        required=False,
+        help_text='Incluye el código de país. Por ejemplo, +56 9 1234 5678.',
+        widget=forms.TextInput(attrs={
+            'type': 'tel',
+            'autocomplete': 'tel',
+            'placeholder': '+56 9 1234 5678',
+            'maxlength': 40,
+        }),
+    )
+
     class Meta:
         model = SolicitudServicio
-        fields = ['nombre', 'telefono', 'descripcion']
+        fields = ['servicio', 'nombre', 'telefono', 'recibir_whatsapp', 'whatsapp_numero', 'descripcion']
         labels = {
             'nombre': 'Nombre o empresa (opcional)',
             'telefono': 'Teléfono (opcional)',
@@ -152,6 +172,7 @@ class SolicitudServicioForm(forms.ModelForm):
                 'autocomplete': 'name',
             }),
             'telefono': forms.TextInput(attrs={
+                'type': 'tel',
                 'placeholder': '+56 9 1234 5678',
                 'autocomplete': 'tel',
             }),
@@ -172,6 +193,14 @@ class SolicitudServicioForm(forms.ModelForm):
         if not re.fullmatch(r'\+?[0-9(). -]+', telefono) or not 7 <= len(digitos) <= 15:
             raise ValidationError('Ingresa un número de teléfono válido.')
         return telefono
+
+    def clean_whatsapp_numero(self):
+        if not self.cleaned_data.get('recibir_whatsapp'):
+            return ''
+        numero = self.cleaned_data['whatsapp_numero']
+        if not re.fullmatch(r'\+[0-9(). -]{1,39}', numero):
+            raise ValidationError('Ingresa tu número de WhatsApp con el código de país.')
+        return '+' + re.sub(r'[^0-9]', '', numero)
 
 
 class SolicitarCambioContrasenaForm(forms.Form):

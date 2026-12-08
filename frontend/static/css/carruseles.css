@@ -19,23 +19,23 @@
     place-items: center;
     padding: 0;
     border: 0;
-    border-block: 1px solid #596674;
-    background: linear-gradient(180deg, #3a414a, #2c3138);
-    color: var(--color-texto-activo, #b8d4ec);
+    border-block: 1px solid var(--nav-borde, #596674);
+    background: linear-gradient(180deg, var(--nav-1, #3a414a), var(--nav-2, #2c3138));
+    color: var(--nav-indicador, #b8d4ec);
     cursor: pointer;
 }
 
 .carrusel-seccion__barra:not(:disabled):is(:hover, [aria-expanded="true"]) {
-    background: #3b5269;
+    background: var(--nav-contacto-fondo, #3b5269);
 }
 
 .carrusel-seccion__barra:disabled {
-    color: #9eabb8;
+    color: var(--acento-borde, #9eabb8);
     cursor: default;
 }
 
 .carrusel-seccion__barra:focus-visible {
-    outline: 2px solid var(--acento-claro);
+    outline: 2px solid var(--nav-indicador, #b8d4ec);
     outline-offset: -4px;
 }
 

@@ -13,6 +13,7 @@ from .models import (
     AdministradorSitio, CarruselSeccion, CorreoCuenta, DatosEmpresa, EntradaCatalogo,
     obtener_correo_solicitudes_admin,
 )
+from .paletas import PALETAS_SITIO, PALETA_POR_DEFECTO
 
 
 class EdicionTests(TestCase):
@@ -248,21 +249,68 @@ class EdicionTests(TestCase):
                 self.assertRedirects(self.client.post(ruta, {campo: ''}), f'/#{seccion}')
                 self.assertNotContains(visitante.get(reverse('inicio')), texto)
 
-    def test_publica_y_restaura_el_color_general_del_sitio(self):
-        self.client.force_login(self.admin)
-        ruta = reverse('configurar_datos', args=['apariencia'])
-        self.assertContains(self.client.get(ruta), 'type="color"')
-        invalido = self.client.post(ruta, {'color_texto': '#zzzzzz'})
-        self.assertContains(invalido, 'Selecciona un color válido.')
-        self.assertEqual(DatosEmpresa.objects.get(pk=1).color_texto, '')
-
-        self.assertRedirects(self.client.post(ruta, {'color_texto': '#abdeff'}), '/#preferencias-color')
+    def test_solo_administrador_cambia_paleta_de_colores_visible_para_todos_los_usuarios(self):
         visitante = Client()
-        for pagina in ('inicio', 'iniciar_sesion'):
-            self.assertContains(visitante.get(reverse(pagina)), '--color-texto-sitio: #abdeff')
+        portada_visitante = visitante.get(reverse('inicio'))
+        self.assertContains(portada_visitante, f'data-paleta="{PALETA_POR_DEFECTO}"')
+        self.assertNotContains(portada_visitante, 'color-texto-personal')
+        self.assertNotContains(portada_visitante, 'Cambiar paleta de colores')
 
-        self.assertRedirects(self.client.post(ruta, {'restaurar_color': '1'}), '/#preferencias-color')
-        self.assertNotContains(visitante.get(reverse('inicio')), '--color-texto-sitio')
+        ruta_cuenta = reverse('configurar_cuenta')
+        ruta_apariencia = reverse('configurar_datos', args=['apariencia'])
+
+        # Visitante anónimo y usuario normal no pueden cambiar colores
+        self.assertEqual(
+            visitante.post(ruta_cuenta, {'accion': 'paleta_colores', 'paleta_colores': 'azul_cobalto'}).status_code,
+            403,
+        )
+        cliente_normal = Client()
+        cliente_normal.force_login(self.normal)
+        portada_normal = cliente_normal.get(reverse('inicio'))
+        self.assertNotContains(portada_normal, 'Cambiar paleta de colores')
+        self.assertEqual(
+            cliente_normal.post(ruta_cuenta, {'accion': 'paleta_colores', 'paleta_colores': 'azul_cobalto'}).status_code,
+            403,
+        )
+        self.assertEqual(cliente_normal.get(ruta_apariencia).status_code, 403)
+
+        # Solo el administrador puede cambiar la paleta desde su cuenta
+        self.client.force_login(self.admin)
+        self.assertRedirects(
+            self.client.get(ruta_apariencia),
+            f'{ruta_cuenta}#paleta-colores',
+            fetch_redirect_response=False,
+        )
+        pantalla_cuenta = self.client.get(ruta_cuenta)
+        self.assertNotContains(pantalla_cuenta, 'Solo tu cuenta administradora puede modificar estos colores.')
+        for paleta in PALETAS_SITIO:
+            self.assertContains(pantalla_cuenta, paleta['nombre'])
+            self.assertContains(pantalla_cuenta, f'value="{paleta["codigo"]}"')
+
+        invalida = self.client.post(ruta_cuenta, {'accion': 'paleta_colores', 'paleta_colores': 'inexistente'})
+        self.assertContains(invalida, 'Selecciona una paleta de colores válida.')
+        self.assertEqual(DatosEmpresa.objects.get(pk=1).paleta_colores, PALETA_POR_DEFECTO)
+
+        for codigo in ('azul_cobalto', 'marfil_acero', 'noche_violeta', 'arena_terracota'):
+            with self.subTest(paleta=codigo):
+                respuesta = self.client.post(
+                    ruta_cuenta,
+                    {'accion': 'paleta_colores', 'paleta_colores': codigo},
+                    follow=True,
+                )
+                self.assertRedirects(respuesta, f'{ruta_cuenta}#paleta-colores')
+                for vista in ('inicio', 'iniciar_sesion', 'crear_cuenta', 'solicitar_cambio_contrasena'):
+                    self.assertContains(visitante.get(reverse(vista)), f'data-paleta="{codigo}"')
+                self.assertContains(cliente_normal.get(reverse('inicio')), f'data-paleta="{codigo}"')
+
+        restaurada = self.client.post(
+            ruta_cuenta,
+            {'accion': 'paleta_colores', 'restaurar_paleta': '1'},
+            follow=True,
+        )
+        self.assertRedirects(restaurada, f'{ruta_cuenta}#paleta-colores')
+        self.assertContains(restaurada, 'Se restauró la paleta de colores original del sitio.')
+        self.assertContains(visitante.get(reverse('inicio')), f'data-paleta="{PALETA_POR_DEFECTO}"')
 
     def datos_carrusel(self, duracion, cantidad):
         datos = {'duracion': duracion, 'fotos-TOTAL_FORMS': cantidad, 'fotos-INITIAL_FORMS': 0}

@@ -12,6 +12,7 @@ from django.db import connection, transaction
 
 from app_web.almacenamiento import SupabaseStorage
 from app_web.imagenes import optimizar_imagen_webp
+from app_web.paletas import PALETA_POR_DEFECTO
 from app_web.models import (
     AdministradorSitio, CampoEmpresa, CarruselSeccion, CorreoCuenta, DatosEmpresa,
     DetalleCatalogo, EntradaCatalogo, FotoCarrusel, FotoCatalogo, RespuestaSolicitud,
@@ -149,6 +150,11 @@ class Command(BaseCommand):
                             'servicios_intro': emp_row['servicios_intro'] if 'servicios_intro' in cols_empresa else '',
                             'proyectos_intro': emp_row['proyectos_intro'] if 'proyectos_intro' in cols_empresa else '',
                             'color_texto': emp_row['color_texto'] if 'color_texto' in cols_empresa else '',
+                            'paleta_colores': (
+                                emp_row['paleta_colores']
+                                if 'paleta_colores' in cols_empresa
+                                else PALETA_POR_DEFECTO
+                            ),
                         },
                     )
                     if self._columnas_tabla(cur, 'app_web_campoempresa'):
@@ -266,6 +272,8 @@ class Command(BaseCommand):
                             nombre=nombre,
                             correo=correo,
                             telefono=telefono,
+                            whatsapp_numero=sol['whatsapp_numero'] if 'whatsapp_numero' in cols_sol else '',
+                            servicio_solicitado=sol['servicio_solicitado'] if 'servicio_solicitado' in cols_sol else '',
                             descripcion=sol['descripcion'],
                             leida=bool(sol['leida']) if 'leida' in cols_sol else False,
                             respondida=bool(sol['respondida']) if 'respondida' in cols_sol else False,

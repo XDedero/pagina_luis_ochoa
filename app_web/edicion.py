@@ -323,3 +323,16 @@ class CorreoSolicitudesAdminForm(forms.ModelForm):
 
     def clean_correo_solicitudes(self):
         return self.cleaned_data['correo_solicitudes'].strip().lower()
+
+
+class PaletaSitioForm(forms.ModelForm):
+    class Meta:
+        model = DatosEmpresa
+        fields = ['paleta_colores']
+        labels = {'paleta_colores': 'Combinación de colores de la página'}
+        error_messages = {
+            'paleta_colores': {
+                'required': 'Selecciona una paleta de colores.',
+                'invalid_choice': 'Selecciona una paleta de colores válida.',
+            },
+        }
