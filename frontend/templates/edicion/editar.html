@@ -21,11 +21,31 @@
 {% endblock %}
 
 {% block contenido_editor %}
-    <form class="formulario editor__formulario" method="post"{% if detalles or fotos_carrusel %} enctype="multipart/form-data"{% endif %}>
-        {% csrf_token %}
+    {% if form_correo_solicitudes %}
         {% for mensaje in messages %}
             <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
         {% endfor %}
+        <form class="formulario editor__formulario buzon__detalle" id="correo-solicitudes" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="correo_solicitudes">
+            <h2>Correo receptor de solicitudes</h2>
+            {{ form_correo_solicitudes.non_field_errors }}
+            {% include 'edicion/campos.html' with formulario=form_correo_solicitudes %}
+            <div class="editor__acciones">
+                <button class="boton boton--acento" type="submit">Guardar correo receptor</button>
+            </div>
+        </form>
+    {% endif %}
+
+    <form class="formulario editor__formulario" method="post"{% if detalles or fotos_carrusel %} enctype="multipart/form-data"{% endif %}>
+        {% csrf_token %}
+        {% if form_correo_solicitudes %}
+            <h2>Credenciales de acceso</h2>
+        {% else %}
+            {% for mensaje in messages %}
+                <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+            {% endfor %}
+        {% endif %}
         {{ form.non_field_errors }}
         {% include 'edicion/campos.html' with formulario=form %}
 

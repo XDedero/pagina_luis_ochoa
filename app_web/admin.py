@@ -11,8 +11,8 @@ class RespuestaSolicitudInline(admin.TabularInline):
 
 @admin.register(SolicitudServicio)
 class SolicitudServicioAdmin(admin.ModelAdmin):
-    list_display = ('correo', 'nombre', 'telefono', 'leida', 'respondida', 'creada_en')
-    list_filter = ('leida', 'respondida', 'creada_en')
-    search_fields = ('nombre', 'correo', 'telefono', 'descripcion')
+    list_display = ('correo', 'usuario', 'nombre', 'telefono', 'notificacion_enviada', 'leida', 'respondida', 'creada_en')
+    list_filter = ('notificacion_enviada', 'leida', 'respondida', 'creada_en')
+    search_fields = ('nombre', 'correo', 'telefono', 'descripcion', 'usuario__username')
     readonly_fields = ('creada_en', 'respondida_en')
     inlines = [RespuestaSolicitudInline]

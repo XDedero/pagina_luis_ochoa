@@ -493,6 +493,39 @@ main section[id] {
     color: #d2f5e3;
 }
 
+.formulario__cuenta,
+.formulario__aviso {
+    margin: 0 0 1.125rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid #596c7f;
+    border-radius: 0.5rem;
+    background: #28323c;
+    color: var(--texto);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.formulario__cuenta strong {
+    color: var(--tinta);
+}
+
+.formulario__acciones-acceso {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.formulario__secundario {
+    border-color: #72899f;
+    background: transparent;
+    color: var(--acento-claro);
+}
+
+.formulario__secundario:is(:hover, :focus-visible) {
+    background: #3b5269;
+    color: var(--tinta);
+}
+
 .boton--enviar {
     background: var(--acero);
     color: var(--color-texto-activo, #fff);

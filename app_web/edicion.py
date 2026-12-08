@@ -11,8 +11,8 @@ from PIL import Image
 from .forms import CredencialesForm, Usuario
 from .imagenes import optimizar_imagen_webp
 from .models import (
-    CampoEmpresa, CarruselSeccion, CorreoCuenta, DatosEmpresa, DetalleCatalogo,
-    EntradaCatalogo, FotoCarrusel, FotoCatalogo, RespuestaSolicitud,
+    AdministradorSitio, CampoEmpresa, CarruselSeccion, CorreoCuenta, DatosEmpresa,
+    DetalleCatalogo, EntradaCatalogo, FotoCarrusel, FotoCatalogo, RespuestaSolicitud,
 )
 
 
@@ -293,3 +293,33 @@ class RespuestaSolicitudForm(forms.ModelForm):
         if not mensaje:
             raise ValidationError('Escribe una respuesta antes de enviar.')
         return mensaje
+
+
+class CorreoSolicitudesAdminForm(forms.ModelForm):
+    class Meta:
+        model = AdministradorSitio
+        fields = ['correo_solicitudes']
+        labels = {
+            'correo_solicitudes': 'Correo donde llegarán las solicitudes de clientes',
+        }
+        help_texts = {
+            'correo_solicitudes': (
+                'Todas las solicitudes de servicio enviadas por los usuarios se enviarán '
+                'como correo a la bandeja de entrada de esta dirección.'
+            ),
+        }
+        widgets = {
+            'correo_solicitudes': forms.EmailInput(attrs={
+                'autocomplete': 'email',
+                'placeholder': 'correo@ejemplo.com',
+            }),
+        }
+        error_messages = {
+            'correo_solicitudes': {
+                'required': 'Ingresa un correo electrónico.',
+                'invalid': 'Ingresa un correo electrónico válido.',
+            },
+        }
+
+    def clean_correo_solicitudes(self):
+        return self.cleaned_data['correo_solicitudes'].strip().lower()

@@ -3,12 +3,16 @@ from pathlib import Path
 import tempfile
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from .models import AdministradorSitio, CarruselSeccion, CorreoCuenta, DatosEmpresa, EntradaCatalogo
+from .models import (
+    AdministradorSitio, CarruselSeccion, CorreoCuenta, DatosEmpresa, EntradaCatalogo,
+    obtener_correo_solicitudes_admin,
+)
 
 
 class EdicionTests(TestCase):
@@ -348,3 +352,45 @@ class EdicionTests(TestCase):
             'email': datos['email'], 'password': datos['password'],
         }), reverse('inicio'))
         self.assertContains(visitante.get(reverse('inicio')), ruta)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_administrador_cambia_correo_receptor_y_llegan_solicitudes_ahi(self):
+        ruta = reverse('configurar_cuenta')
+        self.assertEqual(obtener_correo_solicitudes_admin(), 'csmiller2026@gmail.com')
+
+        self.client.force_login(self.normal)
+        self.assertEqual(
+            self.client.post(ruta, {
+                'accion': 'correo_solicitudes',
+                'correo_solicitudes': 'intruso@example.com',
+            }).status_code,
+            403,
+        )
+
+        self.client.force_login(self.admin)
+        pagina_cuenta = self.client.get(ruta)
+        self.assertContains(pagina_cuenta, 'Correo receptor de solicitudes')
+        self.assertContains(pagina_cuenta, 'csmiller2026@gmail.com')
+
+        respuesta = self.client.post(ruta, {
+            'accion': 'correo_solicitudes',
+            'correo_solicitudes': 'NuevoAdmin@Empresa.CL',
+        }, follow=True)
+        self.assertRedirects(respuesta, ruta)
+        self.assertContains(respuesta, 'Las solicitudes de servicio ahora llegarán a nuevoadmin@empresa.cl.')
+        self.assertEqual(obtener_correo_solicitudes_admin(), 'nuevoadmin@empresa.cl')
+
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password(self.contrasena))
+        self.assertContains(self.client.get(reverse('buzon_mensajes')), 'nuevoadmin@empresa.cl')
+
+        cliente = Client()
+        cliente.force_login(self.normal)
+        cliente.post(reverse('inicio'), {
+            'nombre': 'Cliente con cuenta',
+            'telefono': '',
+            'descripcion': 'Reparación de motor eléctrico.',
+        })
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['nuevoadmin@empresa.cl'])
+        self.assertEqual(mail.outbox[0].reply_to, [self.normal.email])

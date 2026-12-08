@@ -388,3 +388,23 @@
     line-height: 1.5;
 }
 
+.buzon__destino {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #657484;
+    border-radius: 0.65rem;
+    background: #2d353f;
+    color: var(--texto);
+}
+
+.buzon__destino a {
+    color: var(--acento-claro);
+    font-weight: 650;
+}
+
+

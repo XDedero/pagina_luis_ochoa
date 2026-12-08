@@ -201,7 +201,8 @@ STORAGES = {
     },
 }
 
-# Correo electrónico (SMTP para responder solicitudes de servicio)
+# Correo electrónico (SMTP para solicitudes de clientes y respuestas del administrador)
+ADMIN_SOLICITUDES_EMAIL = os.getenv('ADMIN_SOLICITUDES_EMAIL', '').strip() or 'csmiller2026@gmail.com'
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com').strip()
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)

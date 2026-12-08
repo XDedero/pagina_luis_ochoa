@@ -1,4 +1,3 @@
-from io import BytesIO
 import smtplib
 from unittest.mock import MagicMock, patch
 
@@ -10,49 +9,103 @@ from django.urls import reverse
 from storage3.exceptions import StorageException
 
 from .almacenamiento import SupabaseStorage
-from .models import AdministradorSitio, CorreoCuenta, RespuestaSolicitud, SolicitudServicio
+from .models import (
+    AdministradorSitio, CorreoCuenta, RespuestaSolicitud, SolicitudServicio,
+    obtener_correo_solicitudes_admin,
+)
 
 
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class SolicitudServicioTests(TestCase):
-    def test_guarda_solicitud_con_correo_obligatorio_y_telefono_opcional(self):
-        casos = (
-            {
-                'nombre': 'Industrias Sur SpA',
-                'correo': 'Cliente@Example.COM',
-                'telefono': '+56 9 1234 5678',
-                'descripcion': 'Mantención de una bomba centrífuga.',
-            },
-            {
+    contrasena = 'É4t!m8q2z'
+
+    @classmethod
+    def setUpTestData(cls):
+        Usuario = get_user_model()
+        cls.cliente = Usuario.objects.create_user('cliente_web', 'cliente@example.com', cls.contrasena)
+        CorreoCuenta.objects.create(usuario=cls.cliente, correo='cliente@example.com')
+        cls.sin_correo = Usuario.objects.create_user('sin_correo', '', cls.contrasena)
+
+    def test_visitante_sin_cuenta_ve_acceso_y_no_puede_enviar_solicitud(self):
+        portada = self.client.get(reverse('inicio'))
+        self.assertContains(portada, 'debes iniciar sesión o crear una cuenta')
+        self.assertContains(portada, f"{reverse('iniciar_sesion')}?next=%2F%23contacto")
+        self.assertContains(portada, f"{reverse('crear_cuenta')}?next=%2F%23contacto")
+        self.assertNotContains(portada, 'Enviar solicitud')
+
+        respuesta = self.client.post(reverse('inicio'), {
+            'nombre': 'Anónimo',
+            'telefono': '+56 9 1234 5678',
+            'descripcion': 'Mantención de una bomba centrífuga.',
+        }, follow=True)
+        self.assertRedirects(respuesta, f"{reverse('iniciar_sesion')}?next=%2F%23contacto")
+        self.assertContains(respuesta, 'Debes iniciar sesión con una cuenta registrada para solicitar un servicio.')
+        self.assertFalse(SolicitudServicio.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_usuario_sin_correo_enlazado_no_puede_enviar_solicitud(self):
+        self.client.force_login(self.sin_correo)
+        portada = self.client.get(reverse('inicio'))
+        self.assertContains(portada, 'necesita tener un correo electrónico válido enlazado')
+        self.assertNotContains(portada, 'Enviar solicitud')
+
+        respuesta = self.client.post(reverse('inicio'), {
+            'descripcion': 'Revisión eléctrica.',
+        }, follow=True)
+        self.assertRedirects(respuesta, '/#contacto')
+        self.assertContains(respuesta, 'Tu cuenta debe tener un correo electrónico enlazado')
+        self.assertFalse(SolicitudServicio.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_usuario_con_cuenta_envia_solicitud_y_llega_al_correo_del_administrador(self):
+        self.client.force_login(self.cliente)
+        portada = self.client.get(reverse('inicio'))
+        self.assertContains(portada, 'cliente@example.com')
+        self.assertContains(portada, 'Enviar solicitud')
+
+        respuesta = self.client.post(reverse('inicio'), {
+            'nombre': 'Industrias Sur SpA',
+            'telefono': '+56 9 1234 5678',
+            'descripcion': 'Mantención de una bomba centrífuga.',
+        }, follow=True)
+
+        self.assertRedirects(respuesta, '/#contacto')
+        self.assertContains(respuesta, 'Recibimos tu solicitud.')
+        solicitud = SolicitudServicio.objects.get(usuario=self.cliente)
+        self.assertEqual(solicitud.correo, 'cliente@example.com')
+        self.assertEqual(solicitud.nombre, 'Industrias Sur SpA')
+        self.assertEqual(solicitud.telefono, '+56 9 1234 5678')
+        self.assertTrue(solicitud.notificacion_enviada)
+        self.assertFalse(solicitud.leida)
+        self.assertFalse(solicitud.respondida)
+
+        self.assertEqual(len(mail.outbox), 1)
+        correo_admin = mail.outbox[0]
+        self.assertEqual(correo_admin.to, ['csmiller2026@gmail.com'])
+        self.assertEqual(correo_admin.reply_to, ['cliente@example.com'])
+        self.assertIn('Industrias Sur SpA', correo_admin.subject)
+        self.assertIn('cliente@example.com', correo_admin.body)
+        self.assertIn('Mantención de una bomba centrífuga.', correo_admin.body)
+        self.assertEqual(len(correo_admin.alternatives), 1)
+        self.assertEqual(correo_admin.alternatives[0][1], 'text/html')
+
+    def test_guarda_solicitud_aun_si_falla_smtp_al_notificar_al_admin(self):
+        self.client.force_login(self.cliente)
+        with patch('django.core.mail.EmailMultiAlternatives.send', side_effect=smtplib.SMTPException('Error SMTP')):
+            respuesta = self.client.post(reverse('inicio'), {
                 'nombre': '',
-                'correo': 'solo-correo@example.com',
                 'telefono': '',
-                'descripcion': 'Revisión de tablero de fuerza.',
-            },
-        )
-        for datos in casos:
-            with self.subTest(correo=datos['correo']):
-                respuesta = self.client.post(reverse('inicio'), datos, follow=True)
+                'descripcion': 'Inspección de tablero eléctrico.',
+            }, follow=True)
+        self.assertRedirects(respuesta, '/#contacto')
+        solicitud = SolicitudServicio.objects.get(usuario=self.cliente)
+        self.assertFalse(solicitud.notificacion_enviada)
 
-                self.assertRedirects(respuesta, '/#contacto')
-                self.assertContains(respuesta, 'Recibimos tu solicitud.')
-                solicitud = SolicitudServicio.objects.get(correo=datos['correo'].lower())
-                self.assertEqual(solicitud.telefono, datos['telefono'])
-                self.assertEqual(solicitud.nombre, datos['nombre'])
-                self.assertFalse(solicitud.leida)
-                self.assertFalse(solicitud.respondida)
-
-    def test_rechaza_correo_o_telefono_invalido_y_conserva_la_descripcion(self):
+    def test_rechaza_telefono_invalido_y_conserva_la_descripcion(self):
+        self.client.force_login(self.cliente)
         descripcion = 'Mantención de una bomba centrífuga.'
-        respuesta_correo = self.client.post(reverse('inicio'), {
-            'correo': 'dato inválido',
-            'telefono': '',
-            'descripcion': descripcion,
-        })
-        self.assertContains(respuesta_correo, 'Ingresa un correo electrónico válido.')
-        self.assertContains(respuesta_correo, descripcion)
-
         respuesta_tel = self.client.post(reverse('inicio'), {
-            'correo': 'cliente@example.com',
+            'nombre': 'Cliente',
             'telefono': '123',
             'descripcion': descripcion,
         })
@@ -101,6 +154,23 @@ class AccesoTests(TestCase):
         self.assertContains(respuesta, 'Cerrar sesión')
         self.assertEqual(self.client.session['_auth_user_id'], str(cuenta.usuario_id))
 
+    def test_redirige_a_contacto_con_next_seguro_y_descarta_hosts_externos(self):
+        respuesta = self.client.post(reverse('crear_cuenta'), {
+            'email': self.correo,
+            'username': self.nombre,
+            'password': self.contrasena,
+            'next': '/#contacto',
+        })
+        self.assertRedirects(respuesta, '/#contacto', fetch_redirect_response=False)
+        self.client.post(reverse('cerrar_sesion'))
+
+        login_externo = self.client.post(reverse('iniciar_sesion'), {
+            'email': self.correo,
+            'password': self.contrasena,
+            'next': 'https://sitio-externo.example/ataque',
+        })
+        self.assertRedirects(login_externo, reverse('inicio'))
+
     def test_valida_formato_del_correo_y_contrasena_en_ambos_formularios(self):
         casos = (
             ('email', 'cliente', 'Ingresa un correo electrónico válido.'),
@@ -148,6 +218,7 @@ class BuzonMensajesTests(TestCase):
 
     def setUp(self):
         self.solicitud = SolicitudServicio.objects.create(
+            usuario=self.normal,
             nombre='Planta Valdivia',
             correo='usuario@cliente.cl',
             telefono='+56 9 8888 7777',
@@ -183,6 +254,7 @@ class BuzonMensajesTests(TestCase):
         buzon = self.client.get(reverse('buzon_mensajes'))
         self.assertContains(buzon, 'Planta Valdivia')
         self.assertContains(buzon, 'usuario@cliente.cl')
+        self.assertContains(buzon, obtener_correo_solicitudes_admin())
 
         detalle_url = reverse('detalle_mensaje', args=[self.solicitud.pk])
         detalle = self.client.get(detalle_url)

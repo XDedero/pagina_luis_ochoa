@@ -2,10 +2,13 @@ from decimal import Decimal
 from uuid import uuid4
 
 from django.conf import settings
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, RegexValidator, validate_email
 from django.db import models, transaction
 from django.db.models.signals import post_delete
-from django.dispatch import receiver
+
+
+CORREO_SOLICITUDES_POR_DEFECTO = 'csmiller2026@gmail.com'
 
 
 def ruta_foto_catalogo(instance, filename):
@@ -17,10 +20,19 @@ def ruta_foto_carrusel(instance, filename):
 
 
 class SolicitudServicio(models.Model):
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='solicitudes_servicio',
+        verbose_name='usuario solicitante',
+    )
     nombre = models.CharField('nombre o empresa', max_length=150, blank=True)
     correo = models.EmailField('correo electrónico', max_length=254)
     telefono = models.CharField('teléfono', max_length=40, blank=True)
     descripcion = models.TextField('descripción del servicio', max_length=3000)
+    notificacion_enviada = models.BooleanField('notificación enviada al correo', default=False)
     leida = models.BooleanField('leída', default=False)
     respondida = models.BooleanField('respondida', default=False)
     respondida_en = models.DateTimeField('fecha de última respuesta', null=True, blank=True)
@@ -69,9 +81,37 @@ class AdministradorSitio(models.Model):
     usuario = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='administracion_sacmin',
     )
+    correo_solicitudes = models.EmailField(
+        'correo de recepción de solicitudes',
+        max_length=254,
+        default=CORREO_SOLICITUDES_POR_DEFECTO,
+    )
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(id=1), name='administrador_sitio_unico')]
+
+
+def obtener_correo_solicitudes_admin():
+    correo = AdministradorSitio.objects.filter(pk=1).values_list('correo_solicitudes', flat=True).first()
+    if correo:
+        return correo.strip().lower()
+    return (getattr(settings, 'ADMIN_SOLICITUDES_EMAIL', '') or CORREO_SOLICITUDES_POR_DEFECTO).strip().lower()
+
+
+def obtener_correo_enlazado(usuario):
+    if not usuario or not usuario.is_authenticated or not usuario.is_active:
+        return ''
+    correo = CorreoCuenta.objects.filter(usuario=usuario).values_list('correo', flat=True).first()
+    if not correo:
+        correo = getattr(usuario, 'email', '') or ''
+    correo = correo.strip().lower()
+    if not correo:
+        return ''
+    try:
+        validate_email(correo)
+    except ValidationError:
+        return ''
+    return correo
 
 
 class DatosEmpresa(models.Model):

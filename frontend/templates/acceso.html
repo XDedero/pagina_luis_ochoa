@@ -4,7 +4,7 @@
 {% block title %}{% if registro %}Crear cuenta{% else %}Iniciar sesión{% endif %} | SACMIN{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'css/portada.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/portada.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=3">
 {% endblock %}
 
@@ -27,6 +27,12 @@
 
                 <form class="formulario acceso__formulario" method="post" aria-labelledby="titulo-acceso">
                     {% csrf_token %}
+                    {% if siguiente %}
+                        <input type="hidden" name="next" value="{{ siguiente }}">
+                    {% endif %}
+                    {% for mensaje in messages %}
+                        <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+                    {% endfor %}
                     {% if form.non_field_errors %}
                         <div class="acceso__error" role="alert">{{ form.non_field_errors }}</div>
                     {% endif %}
@@ -49,10 +55,10 @@
                 <div class="acceso__alternativa">
                     {% if registro %}
                         <p>¿Ya tienes una cuenta?</p>
-                        <a class="boton acceso__enlace" href="{% url 'iniciar_sesion' %}">Iniciar sesión</a>
+                        <a class="boton acceso__enlace" href="{% url 'iniciar_sesion' %}{% if siguiente %}?next={{ siguiente|urlencode }}{% endif %}">Iniciar sesión</a>
                     {% else %}
                         <p>¿Aún no tienes una cuenta?</p>
-                        <a class="boton acceso__enlace" href="{% url 'crear_cuenta' %}">Crear cuenta</a>
+                        <a class="boton acceso__enlace" href="{% url 'crear_cuenta' %}{% if siguiente %}?next={{ siguiente|urlencode }}{% endif %}">Crear cuenta</a>
                     {% endif %}
                 </div>
             </div>

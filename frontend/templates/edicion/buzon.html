@@ -22,6 +22,11 @@
 {% endblock %}
 
 {% block contenido_editor %}
+    <p class="buzon__destino">
+        Las solicitudes nuevas llegan al correo: <strong>{{ correo_solicitudes_admin }}</strong>
+        <a href="{% url 'configurar_cuenta' %}#correo-solicitudes">Cambiar correo</a>
+    </p>
+
     {% for mensaje in messages %}
         <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
     {% endfor %}

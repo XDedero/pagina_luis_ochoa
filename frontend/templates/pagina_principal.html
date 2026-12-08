@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=4">
 <link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=4">
 <link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=5">
 <script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
@@ -164,21 +164,46 @@
             {% if empresa.contacto_nota %}<p class="contacto__nota">{{ empresa.contacto_nota }}</p>{% endif %}
         </div>
 
-        <form class="formulario" method="post" action="{% url 'inicio' %}#contacto" aria-labelledby="titulo-formulario">
-            {% csrf_token %}
-            <h3 id="titulo-formulario">Solicitar un servicio</h3>
-            {% for mensaje in messages %}
-                <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
-            {% endfor %}
-            {% for campo in form %}
-                <div class="formulario__campo">
-                    {{ campo.label_tag }}
-                    {{ campo }}
-                    {{ campo.errors }}
-                </div>
-            {% endfor %}
-            <button class="boton boton--enviar" type="submit">Enviar solicitud <span aria-hidden="true">&rarr;</span></button>
-        </form>
+        {% if user.is_authenticated and correo_usuario_enlazado %}
+            <form class="formulario" method="post" action="{% url 'inicio' %}#contacto" aria-labelledby="titulo-formulario">
+                {% csrf_token %}
+                <h3 id="titulo-formulario">Solicitar un servicio</h3>
+                {% for mensaje in messages %}
+                    <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+                {% endfor %}
+                <p class="formulario__cuenta">
+                    Cuenta: <strong>{{ user.username }}</strong> · Correo enlazado: <strong>{{ correo_usuario_enlazado }}</strong>
+                </p>
+                {% for campo in form %}
+                    <div class="formulario__campo">
+                        {{ campo.label_tag }}
+                        {{ campo }}
+                        {{ campo.errors }}
+                    </div>
+                {% endfor %}
+                <button class="boton boton--enviar" type="submit">Enviar solicitud <span aria-hidden="true">&rarr;</span></button>
+            </form>
+        {% else %}
+            <div class="formulario" aria-labelledby="titulo-formulario">
+                <h3 id="titulo-formulario">Solicitar un servicio</h3>
+                {% for mensaje in messages %}
+                    <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+                {% endfor %}
+                {% if user.is_authenticated %}
+                    <p class="formulario__aviso">
+                        Tu cuenta (<strong>{{ user.username }}</strong>) necesita tener un correo electrónico válido enlazado para enviar solicitudes de servicio.
+                    </p>
+                {% else %}
+                    <p class="formulario__aviso">
+                        Para enviar una solicitud de servicio debes iniciar sesión o crear una cuenta con un correo electrónico enlazado.
+                    </p>
+                    <div class="formulario__acciones-acceso">
+                        <a class="boton boton--acento" href="{% url 'iniciar_sesion' %}?next=%2F%23contacto">Iniciar sesión</a>
+                        <a class="boton formulario__secundario" href="{% url 'crear_cuenta' %}?next=%2F%23contacto">Crear cuenta</a>
+                    </div>
+                {% endif %}
+            </div>
+        {% endif %}
     </div>
 </section>
 

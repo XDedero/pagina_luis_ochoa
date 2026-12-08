@@ -140,10 +140,9 @@ class RegistroForm(CredencialesForm):
 class SolicitudServicioForm(forms.ModelForm):
     class Meta:
         model = SolicitudServicio
-        fields = ['nombre', 'correo', 'telefono', 'descripcion']
+        fields = ['nombre', 'telefono', 'descripcion']
         labels = {
             'nombre': 'Nombre o empresa (opcional)',
-            'correo': 'Correo electrónico',
             'telefono': 'Teléfono (opcional)',
             'descripcion': 'Descripción del servicio',
         }
@@ -151,10 +150,6 @@ class SolicitudServicioForm(forms.ModelForm):
             'nombre': forms.TextInput(attrs={
                 'placeholder': 'Ej: Juan Pérez / Empresa SpA',
                 'autocomplete': 'name',
-            }),
-            'correo': forms.EmailInput(attrs={
-                'placeholder': 'nombre@empresa.cl',
-                'autocomplete': 'email',
             }),
             'telefono': forms.TextInput(attrs={
                 'placeholder': '+56 9 1234 5678',
@@ -166,15 +161,8 @@ class SolicitudServicioForm(forms.ModelForm):
             }),
         }
         error_messages = {
-            'correo': {
-                'required': 'Ingresa tu correo electrónico.',
-                'invalid': 'Ingresa un correo electrónico válido.',
-            },
             'descripcion': {'required': 'Describe el servicio que necesitas.'},
         }
-
-    def clean_correo(self):
-        return self.cleaned_data['correo'].strip().lower()
 
     def clean_telefono(self):
         telefono = self.cleaned_data.get('telefono', '').strip()

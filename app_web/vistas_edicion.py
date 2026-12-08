@@ -17,11 +17,13 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_safe
 
 from .edicion import (
-    CamposEmpresaFormSet, CarruselSeccionForm, ConfigurarCuentaForm, DatosEmpresaForm, DetallesFormSet,
-    FotosCarruselFormSet, ProyectoForm, RespuestaSolicitudForm, ServicioForm, obtener_fotos_formset,
+    CamposEmpresaFormSet, CarruselSeccionForm, ConfigurarCuentaForm, CorreoSolicitudesAdminForm,
+    DatosEmpresaForm, DetallesFormSet, FotosCarruselFormSet, ProyectoForm, RespuestaSolicitudForm,
+    ServicioForm, obtener_fotos_formset,
 )
 from .models import (
-    CarruselSeccion, DatosEmpresa, EntradaCatalogo, FotoCarrusel, RespuestaSolicitud, SolicitudServicio,
+    CarruselSeccion, DatosEmpresa, EntradaCatalogo, FotoCarrusel, RespuestaSolicitud,
+    SolicitudServicio, obtener_correo_solicitudes_admin,
 )
 from .permisos import solo_administrador
 
@@ -186,19 +188,33 @@ def configurar_carrusel(request, seccion):
 @require_http_methods(['GET', 'HEAD', 'POST'])
 @override('es')
 def configurar_cuenta(request):
-    datos = request.POST if request.method == 'POST' else None
-    form = ConfigurarCuentaForm(datos, usuario=request.user)
-    if datos is not None and form.is_valid():
-        usuario = form.guardar()
-        if usuario is not None:
-            update_session_auth_hash(request, usuario)
-            messages.success(request, 'Se guardaron los cambios de tu cuenta.')
+    admin_sitio = request.user.administracion_sacmin
+    if request.method == 'POST' and request.POST.get('accion') == 'correo_solicitudes':
+        form_correo = CorreoSolicitudesAdminForm(request.POST, instance=admin_sitio)
+        form = ConfigurarCuentaForm(None, usuario=request.user)
+        if form_correo.is_valid():
+            actualizado = form_correo.save()
+            messages.success(
+                request,
+                f'Las solicitudes de servicio ahora llegarán a {actualizado.correo_solicitudes}.',
+            )
             return redirect('configurar_cuenta')
+    else:
+        datos = request.POST if request.method == 'POST' else None
+        form = ConfigurarCuentaForm(datos, usuario=request.user)
+        form_correo = CorreoSolicitudesAdminForm(instance=admin_sitio)
+        if datos is not None and form.is_valid():
+            usuario = form.guardar()
+            if usuario is not None:
+                update_session_auth_hash(request, usuario)
+                messages.success(request, 'Se guardaron los cambios de tu cuenta.')
+                return redirect('configurar_cuenta')
 
     return render(request, 'edicion/editar.html', {
         'titulo': 'Configurar cuenta',
         'regreso': enlace_seccion('inicio'),
         'form': form,
+        'form_correo_solicitudes': form_correo,
         'enlace_buzon': reverse('buzon_mensajes'),
     })
 
@@ -232,6 +248,7 @@ def buzon_mensajes(request):
         'estado': estado,
         'contadores': contadores,
         'solicitudes': solicitudes,
+        'correo_solicitudes_admin': obtener_correo_solicitudes_admin(),
     })
 
 
