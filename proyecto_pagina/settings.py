@@ -173,10 +173,14 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # Supabase Storage
 SUPABASE_URL = os.getenv('SUPABASE_URL', '').strip()
+SUPABASE_PUBLISHABLE_KEY = os.getenv('SUPABASE_PUBLISHABLE_KEY', '').strip()
+SUPABASE_SECRET_KEY = os.getenv('SUPABASE_SECRET_KEY', '').strip()
 SUPABASE_SERVICE_ROLE_KEY = (
     os.getenv('SUPABASE_SERVICE_ROLE_KEY', '').strip()
+    or SUPABASE_SECRET_KEY
     or os.getenv('SUPABASE_KEY', '').strip()
 )
+SUPABASE_JWKS_URL = os.getenv('SUPABASE_JWKS_URL', '').strip()
 SUPABASE_BUCKET = os.getenv('SUPABASE_BUCKET', 'imagenes').strip() or 'imagenes'
 
 if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY and not EN_TESTS:
