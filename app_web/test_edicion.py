@@ -1,0 +1,350 @@
+from io import BytesIO
+from pathlib import Path
+import tempfile
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
+from PIL import Image
+
+from .models import AdministradorSitio, CarruselSeccion, CorreoCuenta, DatosEmpresa, EntradaCatalogo
+
+
+class EdicionTests(TestCase):
+    contrasena = 'Inicio4729'
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.temp_media = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp_media.cleanup)
+        cls.media_override = override_settings(MEDIA_ROOT=Path(cls.temp_media.name))
+        cls.media_override.enable()
+        cls.addClassCleanup(cls.media_override.disable)
+
+    @classmethod
+    def setUpTestData(cls):
+        Usuario = get_user_model()
+        cls.admin = Usuario.objects.create_user('administrador', 'administrador@example.com', cls.contrasena)
+        AdministradorSitio.objects.create(usuario=cls.admin)
+        CorreoCuenta.objects.create(usuario=cls.admin, correo=cls.admin.email)
+        cls.normal = Usuario.objects.create_user('visitante', 'visitante@example.com', cls.contrasena)
+
+    def test_solo_el_administrador_asignado_ve_y_puede_usar_la_edicion(self):
+        rutas = (
+            reverse('configurar_cuenta'),
+            reverse('buzon_mensajes'),
+            reverse('configurar_datos', args=['contacto']),
+            reverse('configurar_datos', args=['servicios']),
+            reverse('configurar_datos', args=['proyectos']),
+            reverse('configurar_datos', args=['apariencia']),
+            reverse('configurar_carrusel', args=['proyectos']),
+            reverse('gestionar_catalogo', args=['servicio']),
+            reverse('agregar_catalogo', args=['proyecto']),
+        )
+        for ruta in rutas:
+            self.assertEqual(self.client.get(ruta).status_code, 403)
+        self.client.force_login(self.normal)
+        inicio = self.client.get(reverse('inicio'))
+        for ruta in rutas:
+            self.assertNotContains(inicio, ruta)
+            self.assertEqual(self.client.get(ruta).status_code, 403)
+            self.assertEqual(self.client.post(ruta).status_code, 403)
+
+        self.client.force_login(self.admin)
+        inicio = self.client.get(reverse('inicio'))
+        self.assertContains(inicio, 'class="boton-configuracion"', count=5)
+        self.assertContains(inicio, reverse('configurar_cuenta'))
+        self.assertContains(inicio, reverse('buzon_mensajes'))
+        self.assertEqual(self.client.get(rutas[-1]).status_code, 200)
+        cliente_csrf = Client(enforce_csrf_checks=True)
+        cliente_csrf.force_login(self.admin)
+        self.assertEqual(cliente_csrf.post(rutas[2]).status_code, 403)
+
+    def imagen(self, tamano=(16, 10)):
+        salida = BytesIO()
+        Image.new('RGB', tamano, 'steelblue').save(salida, format='PNG')
+        return SimpleUploadedFile('foto.png', salida.getvalue(), content_type='image/png')
+
+    def datos_catalogo(self, cantidad, *, imagenes=True):
+        datos = {
+            'titulo': 'Nueva instalación',
+            'sector': 'Industria',
+            'cliente': 'Cliente de prueba',
+            'descripcion': 'Descripción general del proyecto.',
+            'detalles-TOTAL_FORMS': cantidad,
+            'detalles-INITIAL_FORMS': 0,
+        }
+        for indice in range(cantidad):
+            detalle = f'detalles-{indice}'
+            fotos = f'{detalle}-fotos'
+            datos.update({
+                f'{detalle}-titulo': f'Etapa {indice + 1}',
+                f'{detalle}-descripcion': 'Descripción de esta etapa.',
+                f'{fotos}-TOTAL_FORMS': 1,
+                f'{fotos}-INITIAL_FORMS': 0,
+                f'{fotos}-0-titulo': f'Imagen del montaje {indice + 1}',
+            })
+            if imagenes:
+                datos[f'{fotos}-0-imagen'] = self.imagen()
+        return datos
+
+    def test_publica_catalogos_con_fotos_webp_optimizadas_para_visitantes(self):
+        self.client.force_login(self.admin)
+        for tipo, seccion in (('servicio', 'servicios'), ('proyecto', 'proyectos')):
+            with self.subTest(tipo=tipo):
+                ruta = reverse('agregar_catalogo', args=[tipo])
+                formulario = self.client.get(ruta)
+                for indice in range(2):
+                    self.assertContains(formulario, f'name="detalles-{indice}-fotos-0-imagen"')
+                datos = self.datos_catalogo(3)
+                datos['detalles-0-fotos-0-imagen'] = self.imagen((2000, 1000))
+                respuesta = self.client.post(ruta, datos)
+                self.assertRedirects(respuesta, f'/#{seccion}')
+                entrada = EntradaCatalogo.objects.get(tipo=tipo, titulo='Nueva instalación')
+                self.assertEqual(entrada.detalles.count(), 3)
+                foto = entrada.detalles.first().fotos.get()
+                self.assertTrue(foto.archivo.name.startswith('catalogo/'))
+                self.assertTrue(foto.archivo.name.endswith('.webp'))
+                self.assertEqual((foto.ancho, foto.alto), (1280, 640))
+
+                visitante = Client()
+                portada = visitante.get(reverse('inicio'))
+                self.assertContains(portada, foto.url_imagen)
+                self.assertContains(portada, f'aria-label="Ampliar {foto.titulo}"')
+                imagen = visitante.get(reverse('foto_catalogo', args=[foto.pk]))
+                self.assertEqual(imagen.status_code, 200)
+                self.assertEqual(imagen['Content-Type'], 'image/webp')
+                self.assertEqual(Image.open(BytesIO(imagen.content)).size, (1280, 640))
+
+    def test_publica_png_con_transparencia_de_color_sin_recortar_el_lienzo(self):
+        self.client.force_login(self.admin)
+        original = Image.new('RGB', (32, 12), 'white')
+        original.paste('steelblue', (16, 0, 32, 12))
+        salida = BytesIO()
+        original.save(salida, format='PNG', transparency=(255, 255, 255))
+        datos = self.datos_catalogo(2)
+        datos['detalles-0-fotos-0-imagen'] = SimpleUploadedFile('fondo.png', salida.getvalue(), 'image/png')
+        self.assertRedirects(self.client.post(reverse('agregar_catalogo', args=['servicio']), datos), '/#servicios')
+
+        entrada = EntradaCatalogo.objects.get(tipo='servicio', titulo='Nueva instalación')
+        foto = entrada.detalles.first().fotos.get()
+        visitante = Client()
+        self.assertContains(visitante.get(reverse('inicio')), foto.url_imagen)
+        for ruta, formato in (('foto_catalogo', 'webp'), ('foto_catalogo_compatible', 'png')):
+            with self.subTest(formato=formato):
+                url = reverse(ruta, args=[foto.pk])
+                respuesta = visitante.get(url)
+                self.assertEqual(respuesta['Content-Type'], f'image/{formato}')
+                with Image.open(BytesIO(respuesta.content)) as imagen:
+                    self.assertEqual(imagen.size, original.size)
+                    self.assertEqual(imagen.getchannel('A').getbbox(), (16, 0, 32, 12))
+
+    def test_rechaza_catalogo_incompleto_sin_guardar_partes(self):
+        self.client.force_login(self.admin)
+        ruta = reverse('agregar_catalogo', args=['servicio'])
+        for datos in (
+            self.datos_catalogo(1),
+            self.datos_catalogo(2, imagenes=False),
+            {**self.datos_catalogo(2), 'detalles-1-descripcion': ''},
+            {**self.datos_catalogo(2), 'detalles-1-fotos-0-titulo': ''},
+            {
+                **self.datos_catalogo(2),
+                'detalles-1-fotos-0-imagen': SimpleUploadedFile('no-es-imagen.png', b'texto'),
+            },
+        ):
+            with self.subTest(campos=len(datos)):
+                respuesta = self.client.post(ruta, datos)
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertFalse(EntradaCatalogo.objects.filter(titulo='Nueva instalación').exists())
+
+    def test_edita_el_servicio_y_conserva_las_fotos_que_ya_estan_publicadas(self):
+        self.client.force_login(self.admin)
+        self.assertRedirects(
+            self.client.post(reverse('agregar_catalogo', args=['servicio']), self.datos_catalogo(2)), '/#servicios',
+        )
+        entrada = EntradaCatalogo.objects.get(tipo='servicio', titulo='Nueva instalación')
+        ruta = reverse('editar_catalogo', args=['servicio', entrada.pk])
+        datos = self.datos_catalogo(2, imagenes=False)
+        datos.update({'titulo': 'Instalación actualizada', 'detalles-INITIAL_FORMS': 2})
+        for indice, detalle in enumerate(entrada.detalles.all()):
+            foto = detalle.fotos.get()
+            datos.update({
+                f'detalles-{indice}-id': detalle.pk,
+                f'detalles-{indice}-fotos-INITIAL_FORMS': 1,
+                f'detalles-{indice}-fotos-0-id': foto.pk,
+            })
+        self.assertRedirects(self.client.post(ruta, datos), '/#servicios')
+        entrada.refresh_from_db()
+        self.assertEqual(entrada.titulo, 'Instalación actualizada')
+        foto_actual = entrada.detalles.first().fotos.get()
+        self.assertTrue(foto_actual.archivo.name)
+
+        respuesta = self.client.post(ruta, {**datos, 'detalles-0-fotos-0-DELETE': 'on'})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTrue(entrada.detalles.first().fotos.get().archivo.name)
+
+        # Reemplazar imagen elimina el archivo anterior tras confirmar la transacción
+        nombre_anterior = foto_actual.archivo.name
+        storage = foto_actual.archivo.storage
+        self.assertTrue(storage.exists(nombre_anterior))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertRedirects(
+                self.client.post(ruta, {**datos, 'detalles-0-fotos-0-imagen': self.imagen()}),
+                '/#servicios',
+            )
+        foto_actual.refresh_from_db()
+        self.assertNotEqual(foto_actual.archivo.name, nombre_anterior)
+        self.assertFalse(storage.exists(nombre_anterior))
+        self.assertTrue(storage.exists(foto_actual.archivo.name))
+
+    def test_edita_descripcion_contacto_y_ficha_publica(self):
+        self.client.force_login(self.admin)
+        empresa = DatosEmpresa.objects.get(pk=1)
+        campos = list(empresa.campos.all())
+        datos = {'descripcion': 'Nueva descripción.\n\nSegundo párrafo.', 'campos-TOTAL_FORMS': 4,
+                 'campos-INITIAL_FORMS': 3, 'campos-3-etiqueta': 'Cobertura', 'campos-3-valor': 'Sur de Chile'}
+        for indice, campo in enumerate(campos):
+            datos.update({
+                f'campos-{indice}-id': campo.pk,
+                f'campos-{indice}-etiqueta': campo.etiqueta,
+                f'campos-{indice}-valor': campo.valor,
+            })
+        datos['campos-0-valor'] = '2015'
+        self.assertRedirects(
+            self.client.post(reverse('configurar_datos', args=['sobre-nosotros']), datos), '/#sobre-nosotros',
+        )
+        self.assertRedirects(self.client.post(reverse('configurar_datos', args=['contacto']), {
+            'contacto_descripcion': 'Atención de lunes a viernes.',
+            'correo': 'nuevo@example.com',
+            'telefono': '+56 9 5555 5599',
+        }), '/#contacto')
+        respuesta = Client().get(reverse('inicio'))
+        for contenido in ('Segundo párrafo.', '2015', 'Sur de Chile', 'nuevo@example.com', '+56 9 5555 5599'):
+            self.assertContains(respuesta, contenido)
+
+    def test_edita_y_oculta_los_textos_de_las_cabeceras(self):
+        visitante = Client()
+        inicio = visitante.get(reverse('inicio'))
+        self.assertNotContains(inicio, 'Apoyamos la instalación, la puesta en marcha')
+        self.assertNotContains(inicio, 'Los casos marcados como ilustrativos')
+        self.client.force_login(self.admin)
+        for tipo, seccion, campo in (
+            ('servicio', 'servicios', 'servicios_intro'),
+            ('proyecto', 'proyectos', 'proyectos_intro'),
+        ):
+            with self.subTest(seccion=seccion):
+                ruta = reverse('configurar_datos', args=[seccion])
+                catalogo = self.client.get(reverse('gestionar_catalogo', args=[tipo]))
+                self.assertContains(catalogo, ruta)
+                texto = f'Texto de {seccion}'
+                self.assertRedirects(self.client.post(ruta, {campo: texto}), f'/#{seccion}')
+                self.assertContains(visitante.get(reverse('inicio')), texto)
+                self.assertRedirects(self.client.post(ruta, {campo: ''}), f'/#{seccion}')
+                self.assertNotContains(visitante.get(reverse('inicio')), texto)
+
+    def test_publica_y_restaura_el_color_general_del_sitio(self):
+        self.client.force_login(self.admin)
+        ruta = reverse('configurar_datos', args=['apariencia'])
+        self.assertContains(self.client.get(ruta), 'type="color"')
+        invalido = self.client.post(ruta, {'color_texto': '#zzzzzz'})
+        self.assertContains(invalido, 'Selecciona un color válido.')
+        self.assertEqual(DatosEmpresa.objects.get(pk=1).color_texto, '')
+
+        self.assertRedirects(self.client.post(ruta, {'color_texto': '#abdeff'}), '/#preferencias-color')
+        visitante = Client()
+        for pagina in ('inicio', 'iniciar_sesion'):
+            self.assertContains(visitante.get(reverse(pagina)), '--color-texto-sitio: #abdeff')
+
+        self.assertRedirects(self.client.post(ruta, {'restaurar_color': '1'}), '/#preferencias-color')
+        self.assertNotContains(visitante.get(reverse('inicio')), '--color-texto-sitio')
+
+    def datos_carrusel(self, duracion, cantidad):
+        datos = {'duracion': duracion, 'fotos-TOTAL_FORMS': cantidad, 'fotos-INITIAL_FORMS': 0}
+        for i in range(cantidad):
+            datos[f'fotos-{i}-imagen'] = self.imagen()
+        return datos
+
+    def test_publica_los_tres_carruseles_con_duraciones_independientes(self):
+        self.client.force_login(self.admin)
+        tiempos = {
+            'servicios': ('3.50', 3500, '0.35', 350),
+            'proyectos': ('5', 5000, '0.70', 700),
+            'sobre-nosotros': ('1.25', 1250, '0.20', 200),
+        }
+        visitante = Client()
+        for seccion, (duracion, milisegundos, transicion, transicion_ms) in tiempos.items():
+            with self.subTest(seccion=seccion):
+                ruta = reverse('configurar_carrusel', args=[seccion])
+                datos = {**self.datos_carrusel(duracion, 2), 'duracion_transicion': transicion}
+                self.assertRedirects(self.client.post(ruta, datos), f'/#{seccion}')
+                carrusel = CarruselSeccion.objects.get(pk=seccion)
+                self.assertEqual(carrusel.intervalo_ms, milisegundos)
+                self.assertEqual(carrusel.transicion_ms, transicion_ms)
+                foto = carrusel.fotos.first()
+                portada = visitante.get(reverse('inicio'))
+                self.assertContains(portada, f'id="carrusel-{seccion}"')
+                self.assertContains(portada, f'data-intervalo="{milisegundos}"')
+                self.assertContains(portada, f'data-duracion-transicion="{transicion_ms}"')
+                self.assertContains(portada, foto.url_imagen)
+                self.assertEqual(visitante.get(reverse('foto_carrusel', args=[foto.pk]))['Content-Type'], 'image/webp')
+
+    def test_limita_las_imagenes_y_rechaza_cambios_incompletos(self):
+        self.client.force_login(self.admin)
+        ruta = reverse('configurar_carrusel', args=['servicios'])
+        respuesta = self.client.post(ruta, self.datos_carrusel('3.5', 11))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(CarruselSeccion.objects.exists())
+
+        self.assertRedirects(self.client.post(ruta, self.datos_carrusel('3.5', 10)), '/#servicios')
+        respuesta = self.client.post(ruta, self.datos_carrusel('8', 1))
+        self.assertContains(respuesta, 'Las imágenes cambiaron.')
+        carrusel = CarruselSeccion.objects.get(pk='servicios')
+        self.assertEqual(carrusel.fotos.count(), 10)
+        self.assertEqual(carrusel.intervalo_ms, 3500)
+        self.assertEqual(carrusel.transicion_ms, 140)
+
+    def test_cambia_la_transicion_sin_volver_a_subir_las_imagenes(self):
+        self.client.force_login(self.admin)
+        ruta = reverse('configurar_carrusel', args=['servicios'])
+        self.assertRedirects(self.client.post(ruta, self.datos_carrusel('3.5', 1)), '/#servicios')
+        carrusel = CarruselSeccion.objects.get(pk='servicios')
+        foto = carrusel.fotos.get()
+        foto.texto_alternativo = 'Descripción guardada'
+        foto.save(update_fields=['texto_alternativo'])
+        editor = self.client.get(ruta)
+        self.assertContains(editor, 'Tiempo de scroll de imagen (segundos)')
+        self.assertContains(editor, 'name="fotos-0-imagen"')
+        self.assertNotContains(editor, 'name="fotos-0-texto_alternativo"')
+        self.assertNotContains(editor, 'name="fotos-__prefix__-texto_alternativo"')
+        datos = {
+            'duracion': '3.5', 'fotos-TOTAL_FORMS': 1, 'fotos-INITIAL_FORMS': 1,
+            'fotos-0-id': foto.pk,
+        }
+        respuesta = self.client.post(ruta, {**datos, 'duracion_transicion': '0'})
+        self.assertTrue(respuesta.context['form'].has_error('duracion_transicion', 'min_value'))
+        self.assertRedirects(
+            self.client.post(ruta, {**datos, 'duracion_transicion': '0.50'}), '/#servicios',
+        )
+        self.assertRedirects(self.client.post(ruta, datos), '/#servicios')
+        carrusel.refresh_from_db()
+        self.assertEqual(carrusel.transicion_ms, 500)
+        self.assertEqual(carrusel.intervalo_ms, 3500)
+        self.assertEqual(carrusel.fotos.get().pk, foto.pk)
+        self.assertEqual(carrusel.fotos.get().texto_alternativo, 'Descripción guardada')
+
+    def test_configura_credenciales_y_conserva_la_sesion(self):
+        self.client.force_login(self.admin)
+        ruta = reverse('configurar_cuenta')
+        datos = {'contrasena_actual': 'incorrecta', 'email': 'nueva@example.com', 'password': 'Segura79316'}
+        self.assertContains(self.client.post(ruta, datos), 'La contraseña actual es incorrecta.')
+        datos['contrasena_actual'] = self.contrasena
+        self.assertRedirects(self.client.post(ruta, datos), ruta)
+        self.assertEqual(self.client.get(ruta).status_code, 200)
+        self.assertFalse(CorreoCuenta.objects.filter(correo=self.admin.email).exists())
+        visitante = Client()
+        self.assertRedirects(visitante.post(reverse('iniciar_sesion'), {
+            'email': datos['email'], 'password': datos['password'],
+        }), reverse('inicio'))
+        self.assertContains(visitante.get(reverse('inicio')), ruta)

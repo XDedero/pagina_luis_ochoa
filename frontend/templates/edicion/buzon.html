@@ -1,0 +1,65 @@
+{% extends 'edicion/base.html' %}
+
+{% block accion_editor %}
+    <div class="buzon__filtros" role="navigation" aria-label="Filtrar solicitudes">
+        <a class="boton editor__boton{% if estado == 'todas' %} buzon__filtro--activo{% endif %}"
+            href="{% url 'buzon_mensajes' %}?estado=todas">
+            Todas ({{ contadores.todas }})
+        </a>
+        <a class="boton editor__boton{% if estado == 'nuevas' %} buzon__filtro--activo{% endif %}"
+            href="{% url 'buzon_mensajes' %}?estado=nuevas">
+            Sin leer ({{ contadores.nuevas }})
+        </a>
+        <a class="boton editor__boton{% if estado == 'pendientes' %} buzon__filtro--activo{% endif %}"
+            href="{% url 'buzon_mensajes' %}?estado=pendientes">
+            Sin responder ({{ contadores.pendientes }})
+        </a>
+        <a class="boton editor__boton{% if estado == 'respondidas' %} buzon__filtro--activo{% endif %}"
+            href="{% url 'buzon_mensajes' %}?estado=respondidas">
+            Respondidas ({{ contadores.respondidas }})
+        </a>
+    </div>
+{% endblock %}
+
+{% block contenido_editor %}
+    {% for mensaje in messages %}
+        <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+    {% endfor %}
+
+    {% if solicitudes %}
+        <ul class="buzon__lista">
+            {% for solicitud in solicitudes %}
+                <li class="buzon__tarjeta{% if not solicitud.leida %} buzon__tarjeta--nueva{% endif %}">
+                    <a class="buzon__enlace" href="{% url 'detalle_mensaje' solicitud.pk %}">
+                        <div class="buzon__cabecera">
+                            <div class="buzon__emisor">
+                                <strong>{{ solicitud.nombre|default:solicitud.correo }}</strong>
+                                <span>{{ solicitud.correo }}{% if solicitud.telefono %} · {{ solicitud.telefono }}{% endif %}</span>
+                            </div>
+                            <div class="buzon__estados">
+                                {% if not solicitud.leida %}
+                                    <span class="buzon__etiqueta buzon__etiqueta--nueva">Nueva</span>
+                                {% endif %}
+                                {% if solicitud.respondida %}
+                                    <span class="buzon__etiqueta buzon__etiqueta--respondida">
+                                        Respondida ({{ solicitud.total_respuestas }})
+                                    </span>
+                                {% else %}
+                                    <span class="buzon__etiqueta buzon__etiqueta--pendiente">Pendiente</span>
+                                {% endif %}
+                                <time class="buzon__fecha" datetime="{{ solicitud.creada_en|date:'c' }}">
+                                    {{ solicitud.creada_en|date:'d/m/Y H:i' }}
+                                </time>
+                            </div>
+                        </div>
+                        <p class="buzon__extracto">{{ solicitud.descripcion|truncatechars:180 }}</p>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="formulario editor__formulario">
+            <p class="buzon__vacio">No hay solicitudes de servicio en esta vista.</p>
+        </div>
+    {% endif %}
+{% endblock %}

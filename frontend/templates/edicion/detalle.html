@@ -1,0 +1,22 @@
+<fieldset class="editor__fila" data-fila{% if fila.DELETE.value %} hidden{% endif %}>
+    <legend>{{ subelemento|capfirst }}</legend>
+    <span hidden>{{ fila.DELETE }}</span>
+    {{ fila.non_field_errors }}
+    {% include 'edicion/campos.html' with formulario=fila %}
+    <div class="editor__galeria" data-formset data-prefijo="{{ fotos.prefix }}" data-minimo="{{ fotos.min_num }}">
+        <h3>Imágenes</h3>
+        <p class="editor__ayuda">Cada archivo puede pesar hasta 10 MB y tener hasta 30 megapíxeles.</p>
+        {{ fotos.management_form }}
+        {{ fotos.non_form_errors }}
+        <div class="editor__filas" data-filas>
+            {% for fila_foto in fotos %}
+                {% include 'edicion/fila.html' with fila=fila_foto etiqueta='Imagen' %}
+            {% endfor %}
+        </div>
+        <template data-fila-nueva>
+            {% include 'edicion/fila.html' with fila=fotos.empty_form etiqueta='Imagen' %}
+        </template>
+        <button class="boton editor__boton" type="button" data-agregar>+ Agregar imagen</button>
+    </div>
+    <button class="editor__quitar" type="button" data-quitar>Quitar {{ subelemento }}</button>
+</fieldset>

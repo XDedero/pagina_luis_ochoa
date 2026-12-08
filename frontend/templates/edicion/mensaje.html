@@ -1,0 +1,88 @@
+{% extends 'edicion/base.html' %}
+
+{% block accion_editor %}
+    <div class="editor__acciones">
+        <form method="post" action="{% url 'detalle_mensaje' solicitud.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="no_leida">
+            <button class="boton editor__boton" type="submit">Marcar como no leída</button>
+        </form>
+        <form method="post" action="{% url 'detalle_mensaje' solicitud.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="eliminar">
+            <button class="boton buzon__eliminar" type="submit">Eliminar solicitud</button>
+        </form>
+    </div>
+{% endblock %}
+
+{% block contenido_editor %}
+    {% for mensaje in messages %}
+        <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+    {% endfor %}
+
+    {% if correo_consola %}
+        <p class="buzon__aviso">
+            Modo desarrollo: actualmente no hay credenciales SMTP configuradas en <code>.env</code>, por lo que los correos se imprimen en la consola del servidor.
+        </p>
+    {% endif %}
+
+    <article class="formulario editor__formulario buzon__detalle">
+        <div class="buzon__cabecera">
+            <div class="buzon__emisor">
+                <h2>{{ solicitud.nombre|default:'Cliente sin nombre especificado' }}</h2>
+                <p class="buzon__contacto">
+                    <strong>Correo:</strong> <a href="mailto:{{ solicitud.correo }}">{{ solicitud.correo }}</a>
+                    {% if solicitud.telefono %}
+                        <br><strong>Teléfono:</strong> {{ solicitud.telefono }}
+                    {% endif %}
+                </p>
+            </div>
+            <div class="buzon__estados">
+                {% if solicitud.respondida %}
+                    <span class="buzon__etiqueta buzon__etiqueta--respondida">Respondida</span>
+                {% else %}
+                    <span class="buzon__etiqueta buzon__etiqueta--pendiente">Sin responder</span>
+                {% endif %}
+                <time class="buzon__fecha" datetime="{{ solicitud.creada_en|date:'c' }}">
+                    Recibida el {{ solicitud.creada_en|date:'d/m/Y H:i' }}
+                </time>
+            </div>
+        </div>
+        <div class="buzon__cuerpo">
+            <h3>Descripción de la solicitud</h3>
+            <p>{{ solicitud.descripcion|linebreaksbr }}</p>
+        </div>
+    </article>
+
+    {% if respuestas %}
+        <section class="buzon__historial" aria-labelledby="titulo-historial">
+            <h2 id="titulo-historial">Respuestas enviadas ({{ respuestas|length }})</h2>
+            <ul class="buzon__respuestas">
+                {% for respuesta in respuestas %}
+                    <li class="buzon__respuesta">
+                        <div class="buzon__cabecera">
+                            <strong>{{ respuesta.asunto }}</strong>
+                            <time class="buzon__fecha" datetime="{{ respuesta.enviada_en|date:'c' }}">
+                                Enviada el {{ respuesta.enviada_en|date:'d/m/Y H:i' }} a {{ respuesta.correo_destino }}
+                            </time>
+                        </div>
+                        <p>{{ respuesta.mensaje|linebreaksbr }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    <form class="formulario editor__formulario buzon__formulario" method="post" action="{% url 'detalle_mensaje' solicitud.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="responder">
+        <h2>Responder por correo electrónico</h2>
+        <p class="editor__ayuda">La respuesta se enviará directamente a <strong>{{ solicitud.correo }}</strong>.</p>
+        {{ form.non_field_errors }}
+        {% include 'edicion/campos.html' with formulario=form %}
+        <div class="editor__acciones">
+            <button class="boton boton--acento" type="submit">Enviar respuesta por correo <span aria-hidden="true">&rarr;</span></button>
+            <a class="boton editor__boton" href="{{ regreso }}">Volver al buzón</a>
+        </div>
+    </form>
+{% endblock %}

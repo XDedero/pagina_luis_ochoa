@@ -1,0 +1,335 @@
+import smtplib
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.core.mail import EmailMultiAlternatives
+from django.db import transaction
+from django.db.models import Count
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import override
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods, require_safe
+
+from .edicion import (
+    CamposEmpresaFormSet, CarruselSeccionForm, ConfigurarCuentaForm, DatosEmpresaForm, DetallesFormSet,
+    FotosCarruselFormSet, ProyectoForm, RespuestaSolicitudForm, ServicioForm, obtener_fotos_formset,
+)
+from .models import (
+    CarruselSeccion, DatosEmpresa, EntradaCatalogo, FotoCarrusel, RespuestaSolicitud, SolicitudServicio,
+)
+from .permisos import solo_administrador
+
+
+CATALOGOS = {
+    EntradaCatalogo.Tipo.SERVICIO: (ServicioForm, 'Servicios', 'servicios', 'subservicio'),
+    EntradaCatalogo.Tipo.PROYECTO: (ProyectoForm, 'Proyectos', 'proyectos', 'subproyecto'),
+}
+SECCIONES = {
+    'inicio': 'Portada', 'servicios': 'texto de Servicios', 'proyectos': 'texto de Proyectos',
+    'sobre-nosotros': 'Sobre nosotros', 'contacto': 'Contacto', 'apariencia': 'color del texto',
+}
+
+
+def obtener_catalogo(tipo):
+    if tipo not in CATALOGOS:
+        raise Http404
+    return CATALOGOS[tipo]
+
+
+def enlace_seccion(seccion):
+    return f"{reverse('inicio')}#{seccion}"
+
+
+@never_cache
+@solo_administrador
+@require_safe
+def gestionar_catalogo(request, tipo):
+    _, titulo, ancla, _ = obtener_catalogo(tipo)
+    return render(request, 'edicion/catalogo.html', {
+        'titulo': titulo,
+        'regreso': enlace_seccion(ancla),
+        'ancla': ancla,
+        'tipo': tipo,
+        'entradas': EntradaCatalogo.objects.filter(tipo=tipo),
+    })
+
+
+@never_cache
+@solo_administrador
+@require_http_methods(['GET', 'HEAD', 'POST'])
+@override('es')
+def configurar_catalogo(request, tipo, pk=None):
+    clase_form, seccion, ancla, subelemento = obtener_catalogo(tipo)
+    if pk is None:
+        entrada = EntradaCatalogo(tipo=tipo)
+    else:
+        entrada = get_object_or_404(EntradaCatalogo, tipo=tipo, pk=pk)
+
+    datos = request.POST if request.method == 'POST' else None
+    archivos = request.FILES if datos is not None else None
+    form = clase_form(datos, instance=entrada)
+    detalles = DetallesFormSet(datos, instance=entrada)
+    filas = [(fila, obtener_fotos_formset(fila, datos, archivos)) for fila in detalles.forms]
+    if datos is not None:
+        valido = form.is_valid()
+        detalles_validos = detalles.is_valid()
+        fotos_validas = [
+            fotos.is_valid() for fila, fotos in filas if not fila.cleaned_data.get('DELETE')
+        ]
+        if valido and detalles_validos and all(fotos_validas):
+            with transaction.atomic():
+                form.save()
+                detalles.save()
+                for fila, fotos in filas:
+                    if not fila.cleaned_data.get('DELETE'):
+                        fotos.save()
+            return redirect(enlace_seccion(ancla))
+
+    plantilla = detalles.empty_form
+    return render(request, 'edicion/editar.html', {
+        'titulo': f'Editar {tipo}' if pk is not None else f'Agregar {tipo}',
+        'regreso': reverse('gestionar_catalogo', kwargs={'tipo': tipo}),
+        'etiqueta_regreso': seccion,
+        'form': form,
+        'detalles': detalles,
+        'filas': filas,
+        'plantilla_detalle': plantilla,
+        'plantilla_fotos': obtener_fotos_formset(plantilla),
+        'subelemento': subelemento,
+    })
+
+
+@never_cache
+@solo_administrador
+@require_http_methods(['GET', 'HEAD', 'POST'])
+@override('es')
+def configurar_datos(request, seccion):
+    if seccion not in SECCIONES:
+        raise Http404
+
+    empresa = DatosEmpresa.objects.get(pk=1)
+    apariencia = seccion == 'apariencia'
+    regreso = enlace_seccion('preferencias-color' if apariencia else seccion)
+    datos = request.POST if request.method == 'POST' else None
+    if apariencia and datos is not None and 'restaurar_color' in datos:
+        datos = datos.copy()
+        datos['color_texto'] = ''
+    form = DatosEmpresaForm(datos, instance=empresa, seccion=seccion)
+    campos = CamposEmpresaFormSet(datos, instance=empresa) if seccion == 'sobre-nosotros' else None
+    if datos is not None:
+        valido = form.is_valid()
+        campos_validos = campos is None or campos.is_valid()
+        if valido and campos_validos:
+            with transaction.atomic():
+                # Actualiza solo los campos de esta sección si hay otros editores abiertos.
+                empresa = form.save(commit=False)
+                empresa.save(update_fields=form.fields)
+                if campos is not None:
+                    campos.save()
+            return redirect(regreso)
+
+    return render(request, 'edicion/editar.html', {
+        'titulo': f'Editar {SECCIONES[seccion]}',
+        'regreso': regreso,
+        'form': form,
+        'campos': campos,
+        'apariencia': apariencia,
+        'editar_carrusel': reverse('configurar_carrusel', args=[seccion]) if seccion == 'sobre-nosotros' else '',
+        'enlace_buzon': reverse('buzon_mensajes') if seccion == 'contacto' else '',
+    })
+
+
+@never_cache
+@solo_administrador
+@require_http_methods(['GET', 'HEAD', 'POST'])
+@override('es')
+def configurar_carrusel(request, seccion):
+    if seccion not in CarruselSeccion.Seccion.values:
+        raise Http404
+
+    carrusel = CarruselSeccion.objects.filter(pk=seccion).first() or CarruselSeccion(seccion=seccion)
+    datos = request.POST if request.method == 'POST' else None
+    archivos = request.FILES if datos is not None else None
+    form = CarruselSeccionForm(datos, instance=carrusel)
+    fotos = FotosCarruselFormSet(datos, archivos, instance=carrusel, queryset=FotoCarrusel.objects.all())
+    if datos is not None:
+        valido = form.is_valid()
+        fotos_validas = fotos.is_valid()
+        if valido and fotos_validas:
+            with transaction.atomic():
+                form.save()
+                originales = [fila.instance.pk for fila in fotos.initial_forms]
+                actuales = set(carrusel.fotos.values_list('pk', flat=True))
+                if len(originales) == len(actuales) and set(originales) == actuales:
+                    fotos.save()
+                    return redirect(enlace_seccion(seccion))
+                transaction.set_rollback(True)
+                form.add_error(None, 'Las imágenes cambiaron. Recarga este editor para continuar.')
+
+    return render(request, 'edicion/editar.html', {
+        'titulo': f'Carrusel de {carrusel.get_seccion_display()}',
+        'regreso': enlace_seccion(seccion),
+        'form': form,
+        'fotos_carrusel': fotos,
+    })
+
+
+@sensitive_post_parameters('contrasena_actual', 'password')
+@never_cache
+@solo_administrador
+@require_http_methods(['GET', 'HEAD', 'POST'])
+@override('es')
+def configurar_cuenta(request):
+    datos = request.POST if request.method == 'POST' else None
+    form = ConfigurarCuentaForm(datos, usuario=request.user)
+    if datos is not None and form.is_valid():
+        usuario = form.guardar()
+        if usuario is not None:
+            update_session_auth_hash(request, usuario)
+            messages.success(request, 'Se guardaron los cambios de tu cuenta.')
+            return redirect('configurar_cuenta')
+
+    return render(request, 'edicion/editar.html', {
+        'titulo': 'Configurar cuenta',
+        'regreso': enlace_seccion('inicio'),
+        'form': form,
+        'enlace_buzon': reverse('buzon_mensajes'),
+    })
+
+
+@never_cache
+@solo_administrador
+@require_safe
+def buzon_mensajes(request):
+    estado = request.GET.get('estado', 'todas')
+    if estado not in ('todas', 'nuevas', 'pendientes', 'respondidas'):
+        estado = 'todas'
+
+    solicitudes = SolicitudServicio.objects.annotate(total_respuestas=Count('respuestas'))
+    if estado == 'nuevas':
+        solicitudes = solicitudes.filter(leida=False)
+    elif estado == 'pendientes':
+        solicitudes = solicitudes.filter(respondida=False)
+    elif estado == 'respondidas':
+        solicitudes = solicitudes.filter(respondida=True)
+
+    contadores = {
+        'todas': SolicitudServicio.objects.count(),
+        'nuevas': SolicitudServicio.objects.filter(leida=False).count(),
+        'pendientes': SolicitudServicio.objects.filter(respondida=False).count(),
+        'respondidas': SolicitudServicio.objects.filter(respondida=True).count(),
+    }
+
+    return render(request, 'edicion/buzon.html', {
+        'titulo': 'Buzón de mensajes',
+        'regreso': enlace_seccion('contacto'),
+        'estado': estado,
+        'contadores': contadores,
+        'solicitudes': solicitudes,
+    })
+
+
+def _enviar_respuesta_correo(solicitud, asunto, mensaje):
+    empresa = DatosEmpresa.objects.filter(pk=1).first()
+    saludo = f'Hola {solicitud.nombre},' if solicitud.nombre else 'Hola,'
+    texto_plano = (
+        f'{saludo}\n\n'
+        f'{mensaje}\n\n'
+        '--- Tu solicitud original ---\n'
+        f'{solicitud.descripcion}\n\n'
+        'Saludos,\n'
+        'Equipo SACMIN SpA'
+    )
+    if empresa and (empresa.correo or empresa.telefono):
+        contacto_empresa = ' · '.join(dato for dato in (empresa.correo, empresa.telefono) if dato)
+        texto_plano = f'{texto_plano}\n{contacto_empresa}'
+
+    cuerpo_html = render_to_string('correos/respuesta_solicitud.html', {
+        'saludo': saludo,
+        'mensaje': mensaje,
+        'solicitud': solicitud,
+        'empresa': empresa,
+    })
+    reply_to = [empresa.correo] if empresa and empresa.correo else None
+    correo = EmailMultiAlternatives(
+        subject=asunto,
+        body=texto_plano,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[solicitud.correo],
+        reply_to=reply_to,
+    )
+    correo.attach_alternative(cuerpo_html, 'text/html')
+    correo.send(fail_silently=False)
+
+
+@never_cache
+@solo_administrador
+@require_http_methods(['GET', 'HEAD', 'POST'])
+@override('es')
+def detalle_mensaje(request, pk):
+    solicitud = get_object_or_404(
+        SolicitudServicio.objects.prefetch_related('respuestas'),
+        pk=pk,
+    )
+    if request.method in ('GET', 'HEAD') and not solicitud.leida:
+        solicitud.leida = True
+        solicitud.save(update_fields=['leida'])
+
+    if request.method == 'POST':
+        accion = request.POST.get('accion', 'responder')
+        if accion == 'no_leida':
+            solicitud.leida = False
+            solicitud.save(update_fields=['leida'])
+            messages.info(request, 'La solicitud volvió a marcarse como no leída.')
+            return redirect('buzon_mensajes')
+        if accion == 'eliminar':
+            solicitud.delete()
+            messages.success(request, 'Se eliminó la solicitud del buzón.')
+            return redirect('buzon_mensajes')
+
+        form = RespuestaSolicitudForm(request.POST)
+        if form.is_valid():
+            asunto = form.cleaned_data['asunto']
+            mensaje = form.cleaned_data['mensaje']
+            try:
+                _enviar_respuesta_correo(solicitud, asunto, mensaje)
+            except (smtplib.SMTPException, OSError) as error:
+                form.add_error(
+                    None,
+                    f'No se pudo enviar el correo electrónico ({error}). Revisa la configuración SMTP en .env.',
+                )
+            else:
+                with transaction.atomic():
+                    RespuestaSolicitud.objects.create(
+                        solicitud=solicitud,
+                        administrador=request.user,
+                        correo_destino=solicitud.correo,
+                        asunto=asunto,
+                        mensaje=mensaje,
+                    )
+                    solicitud.respondida = True
+                    solicitud.respondida_en = timezone.now()
+                    solicitud.leida = True
+                    solicitud.save(update_fields=['respondida', 'respondida_en', 'leida'])
+                messages.success(request, f'Respuesta enviada por correo a {solicitud.correo}.')
+                return redirect('detalle_mensaje', pk=solicitud.pk)
+    else:
+        form = RespuestaSolicitudForm(initial={
+            'asunto': 'Respuesta a tu solicitud de servicio - SACMIN SpA',
+        })
+
+    return render(request, 'edicion/mensaje.html', {
+        'titulo': f'Solicitud de {solicitud.nombre or solicitud.correo}',
+        'regreso': reverse('buzon_mensajes'),
+        'etiqueta_regreso': 'Volver al buzón',
+        'solicitud': solicitud,
+        'respuestas': solicitud.respuestas.all(),
+        'form': form,
+        'correo_consola': getattr(settings, 'MODO_CORREO_CONSOLA', False),
+    })

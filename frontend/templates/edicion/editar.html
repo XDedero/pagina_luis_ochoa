@@ -1,0 +1,100 @@
+{% extends 'edicion/base.html' %}
+{% load static %}
+
+{% block edicion_head %}
+    {% if detalles or campos or fotos_carrusel %}
+        <script src="{% static 'js/editor.js' %}?v=2" defer></script>
+    {% endif %}
+{% endblock %}
+
+{% block accion_editor %}
+    {% if editar_carrusel or enlace_buzon %}
+        <div class="editor__acciones">
+            {% if editar_carrusel %}
+                <a class="boton editor__boton" href="{{ editar_carrusel }}">Configurar carrusel</a>
+            {% endif %}
+            {% if enlace_buzon %}
+                <a class="boton editor__boton" href="{{ enlace_buzon }}">Buzón de solicitudes</a>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block contenido_editor %}
+    <form class="formulario editor__formulario" method="post"{% if detalles or fotos_carrusel %} enctype="multipart/form-data"{% endif %}>
+        {% csrf_token %}
+        {% for mensaje in messages %}
+            <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+        {% endfor %}
+        {{ form.non_field_errors }}
+        {% include 'edicion/campos.html' with formulario=form %}
+
+        {% if detalles %}
+            <div class="editor__grupo" data-formset data-prefijo="{{ detalles.prefix }}" data-minimo="{{ detalles.min_num }}">
+                <h2>{% if subelemento == 'subservicio' %}Subservicios{% else %}Subproyectos{% endif %}</h2>
+                <p class="editor__ayuda">Agrega al menos dos. Cada uno necesita título, descripción y una imagen subida con título.</p>
+                {% if detalles.is_bound %}
+                    <p class="editor__ayuda">Vuelve a seleccionar cualquier imagen nueva antes de guardar.</p>
+                {% endif %}
+                {{ detalles.management_form }}
+                {{ detalles.non_form_errors }}
+                <div class="editor__filas" data-filas>
+                    {% for fila, fotos in filas %}
+                        {% include 'edicion/detalle.html' %}
+                    {% endfor %}
+                </div>
+                <template data-fila-nueva>
+                    {% include 'edicion/detalle.html' with fila=plantilla_detalle fotos=plantilla_fotos %}
+                </template>
+                <button class="boton editor__boton" type="button" data-agregar>+ Agregar {{ subelemento }}</button>
+            </div>
+        {% endif %}
+
+        {% if campos %}
+            <div class="editor__grupo" data-formset data-prefijo="{{ campos.prefix }}" data-minimo="{{ campos.min_num }}">
+                <h2>Ficha de la empresa</h2>
+                {{ campos.management_form }}
+                {{ campos.non_form_errors }}
+                <div class="editor__filas" data-filas>
+                    {% for fila in campos %}
+                        {% include 'edicion/fila.html' with etiqueta='Campo' %}
+                    {% endfor %}
+                </div>
+                <template data-fila-nueva>
+                    {% include 'edicion/fila.html' with fila=campos.empty_form etiqueta='Campo' %}
+                </template>
+                <button class="boton editor__boton" type="button" data-agregar>+ Agregar campo</button>
+            </div>
+        {% endif %}
+
+        {% if fotos_carrusel %}
+            <div class="editor__grupo" data-formset data-prefijo="{{ fotos_carrusel.prefix }}"
+                data-minimo="{{ fotos_carrusel.min_num }}" data-maximo="{{ fotos_carrusel.max_num }}">
+                <h2>Imágenes del carrusel</h2>
+                <p class="editor__ayuda">Agrega hasta 10 imágenes. Se mostrarán en el orden en que las agregues.</p>
+                {% if fotos_carrusel.is_bound %}
+                    <p class="editor__ayuda">Vuelve a seleccionar cualquier archivo nuevo antes de guardar.</p>
+                {% endif %}
+                {{ fotos_carrusel.management_form }}
+                {{ fotos_carrusel.non_form_errors }}
+                <div class="editor__filas" data-filas>
+                    {% for fila in fotos_carrusel %}
+                        {% include 'edicion/fila.html' with etiqueta='Imagen' ruta_foto='foto_carrusel' ruta_compatible='foto_carrusel_compatible' %}
+                    {% endfor %}
+                </div>
+                <template data-fila-nueva>
+                    {% include 'edicion/fila.html' with fila=fotos_carrusel.empty_form etiqueta='Imagen' ruta_foto='foto_carrusel' ruta_compatible='foto_carrusel_compatible' %}
+                </template>
+                <button class="boton editor__boton" type="button" data-agregar>+ Agregar imagen</button>
+            </div>
+        {% endif %}
+
+        <div class="editor__acciones">
+            <button class="boton boton--acento" type="submit">Guardar cambios</button>
+            {% if apariencia %}
+                <button class="boton editor__boton" type="submit" name="restaurar_color" value="1">Restaurar colores originales</button>
+            {% endif %}
+            <a class="boton editor__boton" href="{{ regreso }}">Cancelar</a>
+        </div>
+    </form>
+{% endblock %}

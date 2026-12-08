@@ -1,0 +1,21 @@
+{% extends 'edicion/base.html' %}
+
+{% block accion_editor %}
+    <div class="editor__acciones">
+        <a class="boton editor__boton" href="{% url 'configurar_datos' ancla %}">Editar texto de la sección</a>
+        <a class="boton editor__boton" href="{% url 'configurar_carrusel' ancla %}">Configurar carrusel</a>
+        <a class="boton boton--acento" href="{% url 'agregar_catalogo' tipo %}">Agregar {{ tipo }}</a>
+    </div>
+{% endblock %}
+
+{% block contenido_editor %}
+    <ul class="editor__catalogo">
+        {% for entrada in entradas %}
+            <li>
+                <span>{{ entrada.titulo }}</span>
+                <a class="boton editor__boton" href="{% url 'editar_catalogo' tipo entrada.pk %}"
+                    aria-label="Editar {{ entrada.titulo }}">Editar</a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}

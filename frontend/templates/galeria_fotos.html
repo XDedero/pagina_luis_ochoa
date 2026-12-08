@@ -1,0 +1,15 @@
+<header class="galeria__cabecera">
+    <p class="rotulo">{{ categoria }}</p>
+    <h2 id="galeria-titulo">{{ titulo }}</h2>
+</header>
+{% if detalles %}
+    {% for detalle in detalles %}
+        <section class="galeria__detalle">
+            <h3>{{ detalle.titulo }}</h3>
+            <p>{{ detalle.descripcion|linebreaksbr }}</p>
+            {% include 'galeria_imagenes.html' with fotos=detalle.fotos.all only %}
+        </section>
+    {% endfor %}
+{% else %}
+    {% include 'galeria_imagenes.html' with fotos=fotos only %}
+{% endif %}

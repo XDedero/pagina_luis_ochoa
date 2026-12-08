@@ -1,0 +1,12 @@
+<fieldset class="editor__fila editor__fila--compacta" data-fila{% if fila.DELETE.value %} hidden{% endif %}>
+    <legend>{{ etiqueta }}</legend>
+    <span hidden>{{ fila.DELETE }}</span>
+    {{ fila.non_field_errors }}
+    {% if fila.instance.ancho and fila.instance.archivo %}
+        <img class="editor__miniatura" src="{{ fila.instance.url_imagen }}"
+            alt="{% if ruta_foto %}{{ fila.instance.texto_alternativo }}{% else %}{{ fila.instance.titulo }}{% endif %}"
+            loading="lazy">
+    {% endif %}
+    {% include 'edicion/campos.html' with formulario=fila %}
+    <button class="editor__quitar" type="button" data-quitar>Quitar {{ etiqueta|lower }}</button>
+</fieldset>

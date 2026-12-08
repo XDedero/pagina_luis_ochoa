@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ titulo }} | SACMIN{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/portada.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/edicion.css' %}?v=5">
+    {% block edicion_head %}{% endblock %}
+{% endblock %}
+
+{% block content %}
+    <section class="editor" aria-labelledby="titulo-editor">
+        <div class="editor__contenedor">
+            <a class="editor__regreso" href="{{ regreso }}">
+                <span aria-hidden="true">&larr;</span> {{ etiqueta_regreso|default:'Volver a la página' }}
+            </a>
+            <div class="editor__encabezado">
+                <h1 id="titulo-editor">{{ titulo }}</h1>
+                {% block accion_editor %}{% endblock %}
+            </div>
+            {% block contenido_editor %}{% endblock %}
+        </div>
+    </section>
+{% endblock %}

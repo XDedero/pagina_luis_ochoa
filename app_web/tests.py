@@ -1,0 +1,291 @@
+from io import BytesIO
+import smtplib
+from unittest.mock import MagicMock, patch
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.files.base import ContentFile
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
+from storage3.exceptions import StorageException
+
+from .almacenamiento import SupabaseStorage
+from .models import AdministradorSitio, CorreoCuenta, RespuestaSolicitud, SolicitudServicio
+
+
+class SolicitudServicioTests(TestCase):
+    def test_guarda_solicitud_con_correo_obligatorio_y_telefono_opcional(self):
+        casos = (
+            {
+                'nombre': 'Industrias Sur SpA',
+                'correo': 'Cliente@Example.COM',
+                'telefono': '+56 9 1234 5678',
+                'descripcion': 'Mantención de una bomba centrífuga.',
+            },
+            {
+                'nombre': '',
+                'correo': 'solo-correo@example.com',
+                'telefono': '',
+                'descripcion': 'Revisión de tablero de fuerza.',
+            },
+        )
+        for datos in casos:
+            with self.subTest(correo=datos['correo']):
+                respuesta = self.client.post(reverse('inicio'), datos, follow=True)
+
+                self.assertRedirects(respuesta, '/#contacto')
+                self.assertContains(respuesta, 'Recibimos tu solicitud.')
+                solicitud = SolicitudServicio.objects.get(correo=datos['correo'].lower())
+                self.assertEqual(solicitud.telefono, datos['telefono'])
+                self.assertEqual(solicitud.nombre, datos['nombre'])
+                self.assertFalse(solicitud.leida)
+                self.assertFalse(solicitud.respondida)
+
+    def test_rechaza_correo_o_telefono_invalido_y_conserva_la_descripcion(self):
+        descripcion = 'Mantención de una bomba centrífuga.'
+        respuesta_correo = self.client.post(reverse('inicio'), {
+            'correo': 'dato inválido',
+            'telefono': '',
+            'descripcion': descripcion,
+        })
+        self.assertContains(respuesta_correo, 'Ingresa un correo electrónico válido.')
+        self.assertContains(respuesta_correo, descripcion)
+
+        respuesta_tel = self.client.post(reverse('inicio'), {
+            'correo': 'cliente@example.com',
+            'telefono': '123',
+            'descripcion': descripcion,
+        })
+        self.assertContains(respuesta_tel, 'Ingresa un número de teléfono válido.')
+        self.assertContains(respuesta_tel, descripcion)
+        self.assertFalse(SolicitudServicio.objects.exists())
+
+    def test_las_rutas_anteriores_abren_la_seccion_correspondiente(self):
+        secciones = {'servicios': 'servicios', 'proyectos': 'proyectos',
+                     'sobre_nosotros': 'sobre-nosotros', 'contacto': 'contacto'}
+        for ruta, seccion in secciones.items():
+            with self.subTest(ruta=ruta):
+                self.assertRedirects(self.client.get(reverse(ruta)), f'/#{seccion}')
+
+
+class AccesoTests(TestCase):
+    correo = 'cliente@example.com'
+    nombre = 'cliente'
+    contrasena = 'É4t!m8q2z'
+
+    def registrar(self, **cambios):
+        datos = {'email': self.correo, 'username': self.nombre, 'password': self.contrasena}
+        datos.update(cambios)
+        return self.client.post(reverse('crear_cuenta'), datos)
+
+    def test_registra_e_inicia_sesion_con_correo_sin_distinguir_mayusculas(self):
+        self.assertContains(self.client.get(reverse('inicio')), reverse('iniciar_sesion'))
+        login = self.client.get(reverse('iniciar_sesion'))
+        self.assertContains(login, reverse('crear_cuenta'))
+
+        self.assertRedirects(self.registrar(email='Cliente@Example.COM'), reverse('inicio'))
+        cuenta = CorreoCuenta.objects.get(correo=self.correo)
+        self.assertEqual(cuenta.usuario.username, self.nombre)
+        self.assertNotEqual(cuenta.usuario.password, self.contrasena)
+        self.assertTrue(cuenta.usuario.check_password(self.contrasena))
+        self.assertEqual(self.client.session['_auth_user_id'], str(cuenta.usuario_id))
+
+        self.assertEqual(self.client.get(reverse('cerrar_sesion')).status_code, 405)
+        self.assertRedirects(self.client.post(reverse('cerrar_sesion')), reverse('inicio'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+        respuesta = self.client.post(reverse('iniciar_sesion'), {
+            'email': self.correo.upper(), 'password': self.contrasena,
+        }, follow=True)
+        self.assertRedirects(respuesta, reverse('inicio'))
+        self.assertContains(respuesta, 'Cerrar sesión')
+        self.assertEqual(self.client.session['_auth_user_id'], str(cuenta.usuario_id))
+
+    def test_valida_formato_del_correo_y_contrasena_en_ambos_formularios(self):
+        casos = (
+            ('email', 'cliente', 'Ingresa un correo electrónico válido.'),
+            ('password', 'É4t!m8q2', 'La contraseña debe tener al menos 9 caracteres.'),
+            ('password', 'p4t!m8q2z', 'Incluye al menos una letra mayúscula.'),
+        )
+        for ruta in ('iniciar_sesion', 'crear_cuenta'):
+            for campo, valor, mensaje in casos:
+                with self.subTest(ruta=ruta, campo=campo, valor=valor):
+                    datos = {'email': self.correo, 'username': self.nombre, 'password': self.contrasena}
+                    datos[campo] = valor
+                    respuesta = self.client.post(reverse(ruta), datos)
+                    self.assertContains(respuesta, mensaje)
+                    self.assertNotContains(respuesta, datos['password'])
+        self.assertFalse(get_user_model().objects.exists())
+
+    def test_impide_duplicar_correo_o_nombre_normalizado(self):
+        self.registrar(username='Cliente')
+        self.client.post(reverse('cerrar_sesion'))
+
+        respuesta = self.registrar(email=self.correo.upper(), username='otro')
+        self.assertContains(respuesta, 'Ya existe una cuenta con este correo electrónico.')
+        respuesta = self.registrar(email='otro@example.com', username='Ｃliente')
+        self.assertContains(respuesta, 'Este nombre de usuario ya está en uso.')
+        self.assertEqual(CorreoCuenta.objects.count(), 1)
+        self.assertEqual(get_user_model().objects.count(), 1)
+
+    def test_protege_los_tres_formularios_con_csrf(self):
+        cliente = Client(enforce_csrf_checks=True)
+        for ruta in ('iniciar_sesion', 'crear_cuenta', 'cerrar_sesion'):
+            with self.subTest(ruta=ruta):
+                self.assertEqual(cliente.post(reverse(ruta)).status_code, 403)
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class BuzonMensajesTests(TestCase):
+    contrasena = 'Inicio4729'
+
+    @classmethod
+    def setUpTestData(cls):
+        Usuario = get_user_model()
+        cls.admin = Usuario.objects.create_user('administrador', 'admin@sacmin.cl', cls.contrasena)
+        AdministradorSitio.objects.create(usuario=cls.admin)
+        cls.normal = Usuario.objects.create_user('visitante', 'visitante@example.com', cls.contrasena)
+
+    def setUp(self):
+        self.solicitud = SolicitudServicio.objects.create(
+            nombre='Planta Valdivia',
+            correo='usuario@cliente.cl',
+            telefono='+56 9 8888 7777',
+            descripcion='Necesitamos mantenimiento preventivo de dos tableros eléctricos.',
+        )
+
+    def test_solo_administrador_accede_al_buzon_y_respeta_csrf(self):
+        rutas = (
+            reverse('buzon_mensajes'),
+            reverse('detalle_mensaje', args=[self.solicitud.pk]),
+        )
+        for ruta in rutas:
+            self.assertEqual(self.client.get(ruta).status_code, 403)
+
+        self.client.force_login(self.normal)
+        portada_normal = self.client.get(reverse('inicio'))
+        self.assertNotContains(portada_normal, reverse('buzon_mensajes'))
+        for ruta in rutas:
+            self.assertEqual(self.client.get(ruta).status_code, 403)
+            self.assertEqual(self.client.post(ruta).status_code, 403)
+
+        cliente_csrf = Client(enforce_csrf_checks=True)
+        cliente_csrf.force_login(self.admin)
+        self.assertEqual(cliente_csrf.post(rutas[1], {'accion': 'no_leida'}).status_code, 403)
+
+    def test_muestra_contador_marca_leida_y_envia_respuesta_por_correo(self):
+        self.client.force_login(self.admin)
+
+        portada = self.client.get(reverse('inicio'))
+        self.assertContains(portada, reverse('buzon_mensajes'))
+        self.assertContains(portada, '<span class="site-nav__insignia">1</span>', html=True)
+
+        buzon = self.client.get(reverse('buzon_mensajes'))
+        self.assertContains(buzon, 'Planta Valdivia')
+        self.assertContains(buzon, 'usuario@cliente.cl')
+
+        detalle_url = reverse('detalle_mensaje', args=[self.solicitud.pk])
+        detalle = self.client.get(detalle_url)
+        self.assertEqual(detalle.status_code, 200)
+        self.solicitud.refresh_from_db()
+        self.assertTrue(self.solicitud.leida)
+
+        respuesta = self.client.post(detalle_url, {
+            'accion': 'responder',
+            'asunto': 'Cotización de mantenimiento eléctrico',
+            'mensaje': 'Podemos visitar la planta este jueves a las 10:00 hrs.',
+        }, follow=True)
+        self.assertRedirects(respuesta, detalle_url)
+        self.assertContains(respuesta, 'Respuesta enviada por correo a usuario@cliente.cl.')
+
+        self.assertEqual(len(mail.outbox), 1)
+        correo_enviado = mail.outbox[0]
+        self.assertEqual(correo_enviado.to, ['usuario@cliente.cl'])
+        self.assertEqual(correo_enviado.subject, 'Cotización de mantenimiento eléctrico')
+        self.assertIn('Podemos visitar la planta este jueves a las 10:00 hrs.', correo_enviado.body)
+        self.assertIn(self.solicitud.descripcion, correo_enviado.body)
+        self.assertEqual(len(correo_enviado.alternatives), 1)
+        self.assertEqual(correo_enviado.alternatives[0][1], 'text/html')
+
+        self.solicitud.refresh_from_db()
+        self.assertTrue(self.solicitud.respondida)
+        self.assertIsNotNone(self.solicitud.respondida_en)
+        registro = RespuestaSolicitud.objects.get(solicitud=self.solicitud)
+        self.assertEqual(registro.correo_destino, 'usuario@cliente.cl')
+        self.assertEqual(registro.administrador, self.admin)
+
+        buzon_respondidas = self.client.get(f"{reverse('buzon_mensajes')}?estado=respondidas")
+        self.assertContains(buzon_respondidas, 'Respondida (1)')
+
+    def test_no_guarda_respuesta_si_falla_envio_smtp(self):
+        self.client.force_login(self.admin)
+        detalle_url = reverse('detalle_mensaje', args=[self.solicitud.pk])
+        with patch('django.core.mail.EmailMultiAlternatives.send', side_effect=smtplib.SMTPException('Error SMTP')):
+            respuesta = self.client.post(detalle_url, {
+                'accion': 'responder',
+                'asunto': 'Asunto de prueba',
+                'mensaje': 'Mensaje de prueba',
+            })
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'No se pudo enviar el correo electrónico')
+        self.solicitud.refresh_from_db()
+        self.assertFalse(self.solicitud.respondida)
+        self.assertFalse(RespuestaSolicitud.objects.exists())
+
+    def test_permite_marcar_no_leida_y_eliminar_solicitud(self):
+        self.client.force_login(self.admin)
+        detalle_url = reverse('detalle_mensaje', args=[self.solicitud.pk])
+        self.client.get(detalle_url)
+        self.solicitud.refresh_from_db()
+        self.assertTrue(self.solicitud.leida)
+
+        self.assertRedirects(
+            self.client.post(detalle_url, {'accion': 'no_leida'}),
+            reverse('buzon_mensajes'),
+        )
+        self.solicitud.refresh_from_db()
+        self.assertFalse(self.solicitud.leida)
+
+        self.assertRedirects(
+            self.client.post(detalle_url, {'accion': 'eliminar'}),
+            reverse('buzon_mensajes'),
+        )
+        self.assertFalse(SolicitudServicio.objects.filter(pk=self.solicitud.pk).exists())
+
+
+class SupabaseStorageTests(TestCase):
+    @patch('app_web.almacenamiento.create_client')
+    def test_operaciones_storage_con_rutas_posix_y_creacion_bucket(self, mock_create_client):
+        cliente_mock = MagicMock()
+        bucket_mock = MagicMock()
+        cliente_mock.storage.from_.return_value = bucket_mock
+        cliente_mock.storage.get_bucket.side_effect = StorageException('Bucket not found')
+        bucket_mock.exists.return_value = True
+        bucket_mock.download.return_value = b'WEBPBYTES'
+        bucket_mock.get_public_url.return_value = 'https://proyecto.supabase.co/storage/v1/object/public/imagenes/catalogo/foto.webp'
+        mock_create_client.return_value = cliente_mock
+
+        almacen = SupabaseStorage(
+            supabase_url='https://proyecto.supabase.co',
+            supabase_key='service-role-key',
+            bucket_name='imagenes',
+        )
+
+        ruta_guardada = almacen._save(r'catalogo\foto.webp', ContentFile(b'WEBPBYTES'))
+        self.assertEqual(ruta_guardada, 'catalogo/foto.webp')
+        cliente_mock.storage.create_bucket.assert_called_once()
+        bucket_mock.upload.assert_called_once_with(
+            'catalogo/foto.webp',
+            b'WEBPBYTES',
+            file_options={'content-type': 'image/webp', 'cache-control': '31536000', 'upsert': 'true'},
+        )
+
+        self.assertEqual(
+            almacen.url(r'catalogo\foto.webp'),
+            'https://proyecto.supabase.co/storage/v1/object/public/imagenes/catalogo/foto.webp',
+        )
+        self.assertTrue(almacen.exists('catalogo/foto.webp'))
+        self.assertEqual(almacen._open('catalogo/foto.webp').read(), b'WEBPBYTES')
+
+        almacen.delete(r'catalogo\foto.webp')
+        bucket_mock.remove.assert_called_once_with(['catalogo/foto.webp'])

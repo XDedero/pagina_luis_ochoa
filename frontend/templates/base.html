@@ -1,0 +1,84 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es"{% if color_texto_sitio %} style="--color-texto-sitio: {{ color_texto_sitio }}"{% endif %}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SACMIN{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/nav.css' %}?v=4">
+    <script src="{% static 'js/navegacion.js' %}" defer></script>
+    <script src="{% static 'js/preferencias-color.js' %}" defer></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="site-header">
+        <nav class="site-nav" aria-label="Navegación principal">
+            <a class="site-nav__logo" href="{% url 'inicio' %}#inicio">
+                <img src="{% static 'logo_sacmin.png' %}" alt="SACMIN, inicio" width="88" height="88">
+            </a>
+            <ul class="site-nav__links">
+                <li><a href="{% url 'inicio' %}#servicios">Servicios</a></li>
+                <li><a href="{% url 'inicio' %}#proyectos">Proyectos</a></li>
+                <li><a href="{% url 'inicio' %}#sobre-nosotros">Sobre nosotros</a></li>
+                <li>
+                    <a class="site-nav__contact" href="{% url 'inicio' %}#contacto">
+                        Contacto <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </li>
+                {% if es_administrador_sitio %}
+                    <li class="site-nav__ajustes">
+                        <a class="site-nav__buzon" href="{% url 'buzon_mensajes' %}"
+                            {% if request.resolver_match.url_name == 'buzon_mensajes' or request.resolver_match.url_name == 'detalle_mensaje' %}aria-current="page"{% endif %}
+                            aria-label="Buzón de mensajes{% if solicitudes_sin_leer %} ({{ solicitudes_sin_leer }} sin leer){% endif %}"
+                            title="Buzón de mensajes">
+                            <span>Buzón</span>
+                            {% if solicitudes_sin_leer %}
+                                <span class="site-nav__insignia">{{ solicitudes_sin_leer }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li class="site-nav__ajustes">
+                        <a class="site-nav__configuracion" href="{% url 'configurar_cuenta' %}"
+                            aria-label="Configurar cuenta" title="Configurar cuenta">
+                            <span aria-hidden="true">&#9881;&#xfe0e;</span>
+                        </a>
+                    </li>
+                {% endif %}
+                <li class="site-nav__cuenta{% if es_administrador_sitio %} site-nav__cuenta--administrador{% endif %}">
+                    {% if user.is_authenticated %}
+                        <form action="{% url 'cerrar_sesion' %}" method="post">
+                            {% csrf_token %}
+                            <button class="site-nav__accion" type="submit">Cerrar sesión</button>
+                        </form>
+                    {% else %}
+                        <a class="site-nav__accion" href="{% url 'iniciar_sesion' %}"
+                            {% if request.resolver_match.url_name == 'iniciar_sesion' %}aria-current="page"{% endif %}>
+                            Iniciar sesión
+                        </a>
+                    {% endif %}
+                </li>
+            </ul>
+        </nav>
+    </header>
+
+    <main id="contenido-principal">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer" id="preferencias-color">
+        <details class="preferencias-color">
+            <summary>Color del texto</summary>
+            <div class="preferencias-color__controles">
+                <label for="color-texto-personal">Tu color</label>
+                <input id="color-texto-personal" type="color" value="{{ color_texto_sitio|default:'#f4f6f8' }}">
+                <button type="button" id="restaurar-color-personal">Usar color del sitio</button>
+                {% if es_administrador_sitio %}
+                    <a href="{% url 'configurar_datos' 'apariencia' %}">Cambiar color general del sitio</a>
+                {% endif %}
+            </div>
+        </details>
+    </footer>
+
+    {% block barra_escalera %}{% endblock %}
+</body>
+</html>

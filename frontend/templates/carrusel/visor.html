@@ -1,0 +1,17 @@
+{% if carrusel.fotos.all %}
+    <div class="carrusel-seccion__visor" id="carrusel-{{ clave }}" data-carrusel-visor
+        data-intervalo="{{ carrusel.intervalo_ms }}" data-duracion-transicion="{{ carrusel.transicion_ms }}"
+        aria-hidden="true">
+        <div class="carrusel-seccion__ventana">
+            {% for foto in carrusel.fotos.all %}
+                {% if foto.ancho and foto.archivo %}
+                    <picture{% if not forloop.first %} hidden{% endif %}>
+                        <img src="{{ foto.url_imagen }}"
+                            alt="{{ foto.texto_alternativo }}" width="{{ foto.ancho }}" height="{{ foto.alto }}"
+                            loading="lazy" decoding="async">
+                    </picture>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}

@@ -1,0 +1,72 @@
+html.con-barra-escalera {
+    --ancho-barra: calc(35.2px * var(--escala-barra, 1));
+    --ancho-figura: calc(30.8px * var(--escala-barra, 1));
+
+    scrollbar-width: none;
+    scrollbar-gutter: auto;
+}
+
+html.con-barra-escalera::-webkit-scrollbar {
+    display: none;
+}
+
+.con-barra-escalera body {
+    padding-inline-end: var(--ancho-barra);
+}
+
+.barra-escalera {
+    --alto-figura: calc(var(--ancho-figura) * 2.25);
+    --separacion-escalones: calc(var(--alto-figura) / 6.3);
+
+    position: fixed;
+    z-index: 2;
+    inset-block: 0;
+    inset-inline-end: 0;
+    box-sizing: border-box;
+    width: var(--ancho-barra);
+    border-inline-start: 1px solid #48535e;
+    background: var(--fondo, #292e35);
+}
+
+.barra-escalera::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc((100% - var(--ancho-figura) * 0.82) / 2);
+    background:
+        linear-gradient(90deg, #65717d 2px, transparent 2px calc(100% - 2px), #65717d 0),
+        repeating-linear-gradient(180deg, #56616c 0 2px, transparent 2px var(--separacion-escalones));
+    pointer-events: none;
+    content: "";
+}
+
+.barra-escalera__figura {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc((100% - var(--ancho-figura)) / 2);
+    width: var(--ancho-figura);
+    height: var(--alto-figura);
+    will-change: transform;
+    pointer-events: none;
+}
+
+.barra-escalera__control {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    cursor: ns-resize;
+    touch-action: none;
+}
+
+.barra-escalera__control:focus-visible {
+    outline: 2px solid #b8d4ec;
+    outline-offset: -3px;
+}
+
+@media not all and (min-width: 44rem) {
+    html.con-barra-escalera {
+        --ancho-barra: 20px;
+        --ancho-figura: 18px;
+    }
+}

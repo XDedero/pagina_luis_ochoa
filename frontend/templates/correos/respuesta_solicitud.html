@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<body style="margin:0;padding:24px;background:#f4f6f8;font-family:'Segoe UI',Arial,sans-serif;color:#1d242c;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #d5dde5;border-radius:8px;overflow:hidden;">
+        <tr>
+            <td style="padding:20px 24px;background:#2c3138;color:#f4f6f8;border-bottom:3px solid #f4bb63;">
+                <strong style="font-size:18px;letter-spacing:0.03em;">SACMIN SpA</strong>
+                <div style="font-size:13px;color:#c8d1d9;margin-top:4px;">Electricidad y mecánica industrial</div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:24px;font-size:15px;line-height:1.6;">
+                <p style="margin:0 0 16px;">{{ saludo }}</p>
+                <div style="margin:0 0 20px;">{{ mensaje|linebreaksbr }}</div>
+                <div style="padding:14px 16px;background:#f4f6f8;border-left:3px solid #3b586f;border-radius:4px;font-size:14px;color:#3a414a;">
+                    <strong style="display:block;margin-bottom:6px;color:#1d242c;">Tu solicitud original:</strong>
+                    {{ solicitud.descripcion|linebreaksbr }}
+                </div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:16px 24px;background:#f0f3f6;border-top:1px solid #d5dde5;font-size:13px;color:#4a5562;">
+                <strong>Equipo SACMIN SpA</strong>
+                {% if empresa and empresa.correo %}<div>Correo: {{ empresa.correo }}</div>{% endif %}
+                {% if empresa and empresa.telefono %}<div>Teléfono: {{ empresa.telefono }}</div>{% endif %}
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

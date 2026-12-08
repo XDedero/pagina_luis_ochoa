@@ -1,0 +1,16 @@
+{% for campo in formulario.hidden_fields %}
+    {{ campo }}
+    {{ campo.errors }}
+{% endfor %}
+{% for campo in formulario.visible_fields %}
+    {% if campo.name != 'DELETE' %}
+        <div class="formulario__campo">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% if campo.help_text %}
+                <p class="editor__ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>
+            {% endif %}
+            {{ campo.errors }}
+        </div>
+    {% endif %}
+{% endfor %}

@@ -1,0 +1,5 @@
+<button class="carrusel-seccion__barra" type="button" data-carrusel-barra
+    aria-label="Ver imágenes de {{ etiqueta }}" aria-expanded="false"
+    {% if carrusel.fotos.all %}aria-controls="carrusel-{{ clave }}"{% else %}disabled{% endif %}>
+    <span class="carrusel-seccion__flecha" aria-hidden="true"></span>
+</button>

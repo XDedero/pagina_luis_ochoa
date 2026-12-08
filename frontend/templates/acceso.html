@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if registro %}Crear cuenta{% else %}Iniciar sesión{% endif %} | SACMIN{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/portada.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=3">
+{% endblock %}
+
+{% block content %}
+    <section class="acceso" aria-labelledby="titulo-acceso">
+        <div class="acceso__panel">
+            <figure class="acceso__fotografia">
+                <picture>
+                    <source type="image/webp" srcset="{% static 'img/motor-industrial.webp' %}">
+                    <img src="{% static 'img/motor-industrial.jpg' %}" alt="" width="1536" height="1024">
+                </picture>
+                <figcaption>
+                    <span class="rotulo">SACMIN SpA</span>
+                    <span>Electricidad y mecánica industrial</span>
+                </figcaption>
+            </figure>
+
+            <div class="acceso__contenido">
+                <h1 id="titulo-acceso">{% if registro %}Crear cuenta{% else %}Iniciar sesión{% endif %}</h1>
+
+                <form class="formulario acceso__formulario" method="post" aria-labelledby="titulo-acceso">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <div class="acceso__error" role="alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    {% for campo in form %}
+                        <div class="formulario__campo">
+                            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                            {{ campo }}
+                            {% if campo.help_text %}
+                                <p class="acceso__ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>
+                            {% endif %}
+                            {{ campo.errors }}
+                        </div>
+                    {% endfor %}
+                    <button class="boton boton--acento" type="submit">
+                        {% if registro %}Crear cuenta{% else %}Iniciar sesión{% endif %}
+                        <span aria-hidden="true">&rarr;</span>
+                    </button>
+                </form>
+
+                <div class="acceso__alternativa">
+                    {% if registro %}
+                        <p>¿Ya tienes una cuenta?</p>
+                        <a class="boton acceso__enlace" href="{% url 'iniciar_sesion' %}">Iniciar sesión</a>
+                    {% else %}
+                        <p>¿Aún no tienes una cuenta?</p>
+                        <a class="boton acceso__enlace" href="{% url 'crear_cuenta' %}">Crear cuenta</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

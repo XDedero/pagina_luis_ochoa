@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SACMIN SpA | Electricidad y mecánica industrial{% endblock %}
+
+{% block extra_head %}
+<meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=5">
+<script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
+<script src="{% static 'js/galeria.js' %}?v=2" defer></script>
+<script src="{% static 'js/carruseles.js' %}?v=6" defer></script>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+</script>
+{% endblock %}
+
+{% block content %}
+<section class="hero" id="inicio" aria-labelledby="titulo-inicio">
+    <picture class="hero__fondo">
+        <source type="image/webp" srcset="{% static 'img/motor-industrial.webp' %}">
+        <img class="hero__imagen" src="{% static 'img/motor-industrial.jpg' %}" alt="" width="1536" height="1024" fetchpriority="high">
+    </picture>
+    <div class="contenedor hero__contenido">
+        <div class="titulo-configurable">
+            <p class="rotulo">{{ empresa.portada_rotulo }}</p>
+            {% if es_administrador_sitio %}
+                {% url 'configurar_datos' 'inicio' as editar %}
+                {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar portada' only %}
+            {% endif %}
+        </div>
+        <h1 id="titulo-inicio">{{ empresa.portada_titulo }}</h1>
+        <p class="hero__resumen">{{ empresa.portada_descripcion|linebreaksbr }}</p>
+        <a class="boton boton--acento" href="#servicios">Ver servicios <span aria-hidden="true">&darr;</span></a>
+    </div>
+</section>
+
+<section class="carrusel-seccion" id="servicios" aria-labelledby="titulo-servicios" data-carrusel-seccion>
+    {% include 'carrusel/barra.html' with carrusel=carruseles.servicios clave='servicios' etiqueta='Servicios' only %}
+    <div class="seccion carrusel-seccion__contenido" data-carrusel-contenido>
+        <div class="contenedor">
+            <div class="cabecera-seccion">
+                <div class="titulo-configurable">
+                    <h2 id="titulo-servicios">Servicios</h2>
+                    {% if es_administrador_sitio %}
+                        {% url 'gestionar_catalogo' 'servicio' as editar %}
+                        {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar servicios' only %}
+                    {% endif %}
+                </div>
+                {% if empresa.servicios_intro %}<p>{{ empresa.servicios_intro|linebreaksbr }}</p>{% endif %}
+            </div>
+            <div class="servicios{% if servicios|length >= 3 %} catalogo--tres-columnas{% endif %}">
+                {% for servicio in servicios %}
+                <article class="servicio">
+                    <h3>{{ servicio.titulo }}</h3>
+                    <ul class="servicio__lista">
+                        {% for detalle in servicio.detalles.all %}
+                            <li class="ficha servicio__item">
+                                <h4>
+                                    <button class="ficha__boton" type="button" aria-haspopup="dialog" aria-controls="galeria-modal" data-galeria="galeria-servicio-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">
+                                        {{ detalle.titulo }} <span class="ficha__flecha" aria-hidden="true">&nearr;</span>
+                                    </button>
+                                </h4>
+                                <p>{{ detalle.descripcion|linebreaksbr }}</p>
+                                <template id="galeria-servicio-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">
+                                    {% include 'galeria_fotos.html' with titulo=detalle.titulo categoria=servicio.titulo fotos=detalle.fotos.all only %}
+                                </template>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% include 'carrusel/visor.html' with carrusel=carruseles.servicios clave='servicios' only %}
+</section>
+
+<section class="carrusel-seccion" id="proyectos" aria-labelledby="titulo-proyectos" data-carrusel-seccion>
+    {% include 'carrusel/barra.html' with carrusel=carruseles.proyectos clave='proyectos' etiqueta='Proyectos' only %}
+    <div class="seccion seccion--gris carrusel-seccion__contenido" data-carrusel-contenido>
+        <div class="contenedor">
+            <div class="cabecera-seccion">
+                <div class="titulo-configurable">
+                    <h2 id="titulo-proyectos">Proyectos</h2>
+                    {% if es_administrador_sitio %}
+                        {% url 'gestionar_catalogo' 'proyecto' as editar %}
+                        {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar proyectos' only %}
+                    {% endif %}
+                </div>
+                {% if empresa.proyectos_intro %}<p>{{ empresa.proyectos_intro|linebreaksbr }}</p>{% endif %}
+            </div>
+            <div class="proyectos{% if proyectos|length >= 3 %} catalogo--tres-columnas{% endif %}">
+                {% for proyecto in proyectos %}
+                <article class="ficha proyecto">
+                    <p class="rotulo">{{ proyecto.sector }}{% if proyecto.fotos_originales %} · Caso ilustrativo{% endif %}</p>
+                    <h3>
+                        <button class="ficha__boton" type="button" aria-haspopup="dialog" aria-controls="galeria-modal" data-galeria="galeria-proyecto-{{ forloop.counter }}">
+                            {{ proyecto.titulo }} <span class="ficha__flecha" aria-hidden="true">&nearr;</span>
+                        </button>
+                    </h3>
+                    <p class="proyecto__cliente">{{ proyecto.cliente }}</p>
+                    <p>{{ proyecto.descripcion|linebreaksbr }}</p>
+                    <template id="galeria-proyecto-{{ forloop.counter }}">
+                        {% include 'galeria_fotos.html' with titulo=proyecto.titulo categoria=proyecto.cliente fotos=proyecto.fotos_originales detalles=proyecto.detalles.all only %}
+                    </template>
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% include 'carrusel/visor.html' with carrusel=carruseles.proyectos clave='proyectos' only %}
+</section>
+
+<section class="carrusel-seccion" id="sobre-nosotros" aria-labelledby="titulo-nosotros" data-carrusel-seccion>
+    {% include 'carrusel/barra.html' with carrusel=carruseles.sobre_nosotros clave='sobre-nosotros' etiqueta='Sobre nosotros' only %}
+    <div class="seccion carrusel-seccion__contenido" data-carrusel-contenido>
+        <div class="contenedor dos-columnas">
+            <div class="nosotros">
+                <div class="titulo-configurable">
+                    <h2 id="titulo-nosotros">Sobre nosotros</h2>
+                    {% if es_administrador_sitio %}
+                        {% url 'configurar_datos' 'sobre-nosotros' as editar %}
+                        {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar Sobre nosotros' only %}
+                    {% endif %}
+                </div>
+                {{ empresa.descripcion|linebreaks }}
+            </div>
+            {% if empresa.campos.all %}
+                <dl class="ficha-empresa">
+                    {% for campo in empresa.campos.all %}
+                        <div><dt>{{ campo.etiqueta }}</dt><dd>{{ campo.valor }}</dd></div>
+                    {% endfor %}
+                </dl>
+            {% endif %}
+        </div>
+    </div>
+    {% include 'carrusel/visor.html' with carrusel=carruseles.sobre_nosotros clave='sobre-nosotros' only %}
+</section>
+
+<section class="seccion seccion--oscura" id="contacto" aria-labelledby="titulo-contacto">
+    <div class="contenedor dos-columnas">
+        <div class="contacto">
+            <div class="titulo-configurable">
+                <h2 id="titulo-contacto">Contacto</h2>
+                {% if es_administrador_sitio %}
+                    {% url 'configurar_datos' 'contacto' as editar %}
+                    {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar contacto' only %}
+                {% endif %}
+            </div>
+            <p>{{ empresa.contacto_descripcion|linebreaksbr }}</p>
+            {% if empresa.correo or empresa.telefono %}
+                <dl class="contacto__datos">
+                    {% if empresa.correo %}<div><dt>Correo electrónico</dt><dd>{{ empresa.correo }}</dd></div>{% endif %}
+                    {% if empresa.telefono %}<div><dt>Teléfono</dt><dd>{{ empresa.telefono }}</dd></div>{% endif %}
+                </dl>
+            {% endif %}
+            {% if empresa.contacto_nota %}<p class="contacto__nota">{{ empresa.contacto_nota }}</p>{% endif %}
+        </div>
+
+        <form class="formulario" method="post" action="{% url 'inicio' %}#contacto" aria-labelledby="titulo-formulario">
+            {% csrf_token %}
+            <h3 id="titulo-formulario">Solicitar un servicio</h3>
+            {% for mensaje in messages %}
+                <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+            {% endfor %}
+            {% for campo in form %}
+                <div class="formulario__campo">
+                    {{ campo.label_tag }}
+                    {{ campo }}
+                    {{ campo.errors }}
+                </div>
+            {% endfor %}
+            <button class="boton boton--enviar" type="submit">Enviar solicitud <span aria-hidden="true">&rarr;</span></button>
+        </form>
+    </div>
+</section>
+
+<dialog class="galeria-modal" id="galeria-modal" aria-labelledby="galeria-titulo">
+    <div class="galeria-modal__panel">
+        <form method="dialog">
+            <button class="galeria-modal__cerrar" type="submit" aria-label="Cerrar galería" autofocus>&times;</button>
+        </form>
+        <div class="galeria-modal__contenido"></div>
+    </div>
+</dialog>
+
+<dialog class="visor-imagen" id="visor-imagen" aria-labelledby="visor-imagen-titulo">
+    <div class="visor-imagen__panel">
+        <div class="visor-imagen__barra">
+            <h2 id="visor-imagen-titulo"></h2>
+            <form method="dialog">
+                <button class="galeria-modal__cerrar visor-imagen__cerrar" type="submit"
+                    aria-label="Cerrar imagen ampliada" autofocus>&times;</button>
+            </form>
+        </div>
+        <div class="visor-imagen__marco">
+            <img class="visor-imagen__foto" alt="">
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block barra_escalera %}
+    <div class="barra-escalera" data-fotogramas="{% static 'img/scroll-escalera-ciclo.webp' %}"
+        data-fotogramas-alternativos="{% static 'img/scroll-escalera-ciclo.png' %}" hidden>
+        <canvas class="barra-escalera__figura" width="96" height="216" aria-hidden="true"></canvas>
+        <div class="barra-escalera__control" role="scrollbar" tabindex="0" aria-orientation="vertical"
+            aria-label="Desplazamiento de la página" aria-controls="contenido-principal"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+    </div>
+{% endblock %}
