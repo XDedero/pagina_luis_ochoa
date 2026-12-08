@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Cambiar contraseña | SACMIN{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/portada.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=4">
+{% endblock %}
+
+{% block content %}
+    <section class="acceso" aria-labelledby="titulo-cambio">
+        <div class="acceso__panel">
+            <figure class="acceso__fotografia">
+                <picture>
+                    <source type="image/webp" srcset="{% static 'img/motor-industrial.webp' %}">
+                    <img src="{% static 'img/motor-industrial.jpg' %}" alt="" width="1536" height="1024">
+                </picture>
+                <figcaption>
+                    <span class="rotulo">SACMIN SpA</span>
+                    <span>Electricidad y mecánica industrial</span>
+                </figcaption>
+            </figure>
+
+            <div class="acceso__contenido">
+                <h1 id="titulo-cambio">
+                    {% if modo == 'solicitar' %}
+                        Cambiar contraseña
+                    {% elif enlace_valido %}
+                        Nueva contraseña
+                    {% else %}
+                        Enlace vencido
+                    {% endif %}
+                </h1>
+
+                {% for mensaje in messages %}
+                    <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
+                {% endfor %}
+
+                {% if modo == 'solicitar' %}
+                    <p class="acceso__ayuda" style="margin-bottom: 1.125rem;">
+                        Ingresa el correo electrónico de tu cuenta y te enviaremos un enlace seguro para definir una nueva contraseña.
+                    </p>
+                    <form class="formulario acceso__formulario" method="post" aria-labelledby="titulo-cambio">
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}
+                            <div class="acceso__error" role="alert">{{ form.non_field_errors }}</div>
+                        {% endif %}
+                        {% for campo in form %}
+                            <div class="formulario__campo">
+                                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                                {{ campo }}
+                                {{ campo.errors }}
+                            </div>
+                        {% endfor %}
+                        <button class="boton boton--acento" type="submit">
+                            Enviar enlace al correo <span aria-hidden="true">&rarr;</span>
+                        </button>
+                    </form>
+                {% elif enlace_valido %}
+                    <p class="acceso__ayuda" style="margin-bottom: 1.125rem;">
+                        Define una nueva contraseña para tu cuenta <strong>{{ usuario_objetivo.username }}</strong>.
+                    </p>
+                    <form class="formulario acceso__formulario" method="post" aria-labelledby="titulo-cambio">
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}
+                            <div class="acceso__error" role="alert">{{ form.non_field_errors }}</div>
+                        {% endif %}
+                        {% for campo in form %}
+                            <div class="formulario__campo">
+                                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                                {{ campo }}
+                                {% if campo.help_text %}
+                                    <p class="acceso__ayuda" id="{{ campo.auto_id }}_helptext">{{ campo.help_text }}</p>
+                                {% endif %}
+                                {{ campo.errors }}
+                            </div>
+                        {% endfor %}
+                        <button class="boton boton--acento" type="submit">
+                            Guardar nueva contraseña <span aria-hidden="true">&rarr;</span>
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="acceso__error" role="alert">
+                        Este enlace para cambiar contraseña no es válido, ya fue utilizado o expiró.
+                    </div>
+                    <a class="boton boton--acento" href="{% url 'solicitar_cambio_contrasena' %}">
+                        Solicitar un nuevo enlace
+                    </a>
+                {% endif %}
+
+                <div class="acceso__alternativa">
+                    <p>¿Recordaste tu contraseña?</p>
+                    <a class="boton acceso__enlace" href="{% url 'iniciar_sesion' %}">Volver a iniciar sesión</a>
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

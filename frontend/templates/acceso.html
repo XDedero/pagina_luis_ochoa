@@ -5,7 +5,7 @@
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/portada.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/acceso.css' %}?v=4">
 {% endblock %}
 
 {% block content %}
@@ -51,6 +51,14 @@
                         <span aria-hidden="true">&rarr;</span>
                     </button>
                 </form>
+
+                {% if not registro %}
+                    <div class="acceso__recuperar">
+                        <a class="boton acceso__enlace" href="{% url 'solicitar_cambio_contrasena' %}">
+                            Cambiar contraseña
+                        </a>
+                    </div>
+                {% endif %}
 
                 <div class="acceso__alternativa">
                     {% if registro %}

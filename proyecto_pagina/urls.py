@@ -7,7 +7,10 @@ from django.contrib import admin
 from django.urls import path
 
 from app_web.models import FotoCarrusel
-from app_web.views import cerrar_sesion, crear_cuenta, imagen_publicada, iniciar_sesion, pagina, seccion
+from app_web.views import (
+    cerrar_sesion, confirmar_cambio_contrasena, crear_cuenta, imagen_publicada,
+    iniciar_sesion, pagina, seccion, solicitar_cambio_contrasena,
+)
 from app_web.vistas_edicion import (
     buzon_mensajes, configurar_carrusel, configurar_catalogo, configurar_cuenta, configurar_datos,
     detalle_mensaje, gestionar_catalogo,
@@ -22,6 +25,8 @@ urlpatterns = [
     path('iniciar-sesion/', iniciar_sesion, name='iniciar_sesion'),
     path('crear-cuenta/', crear_cuenta, name='crear_cuenta'),
     path('cerrar-sesion/', cerrar_sesion, name='cerrar_sesion'),
+    path('cambiar-contrasena/', solicitar_cambio_contrasena, name='solicitar_cambio_contrasena'),
+    path('cambiar-contrasena/<uidb64>/<token>/', confirmar_cambio_contrasena, name='confirmar_cambio_contrasena'),
     path('configuracion/cuenta/', configurar_cuenta, name='configurar_cuenta'),
     path('configuracion/buzon/', buzon_mensajes, name='buzon_mensajes'),
     path('configuracion/buzon/<int:pk>/', detalle_mensaje, name='detalle_mensaje'),

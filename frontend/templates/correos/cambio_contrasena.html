@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<body style="margin:0;padding:24px;background:#f4f6f8;font-family:'Segoe UI',Arial,sans-serif;color:#1d242c;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #d5dde5;border-radius:8px;overflow:hidden;">
+        <tr>
+            <td style="padding:20px 24px;background:#2c3138;color:#f4f6f8;border-bottom:3px solid #f4bb63;">
+                <strong style="font-size:18px;letter-spacing:0.03em;">SACMIN SpA · Cambio de contraseña</strong>
+                <div style="font-size:13px;color:#c8d1d9;margin-top:4px;">Solicitud de seguridad de tu cuenta</div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:24px;font-size:15px;line-height:1.6;">
+                <p style="margin:0 0 14px;">Hola <strong>{{ usuario.username }}</strong>,</p>
+                <p style="margin:0 0 20px;">
+                    Recibimos una solicitud para cambiar la contraseña de tu cuenta en la página de SACMIN SpA.
+                    Haz clic en el siguiente botón para abrir el formulario y elegir tu nueva contraseña:
+                </p>
+                <p style="margin:0 0 22px;text-align:center;">
+                    <a href="{{ enlace }}" style="display:inline-block;padding:12px 22px;background:#f4bb63;color:#21170b;text-decoration:none;font-weight:700;border-radius:6px;">
+                        Cambiar contraseña
+                    </a>
+                </p>
+                <p style="margin:0 0 8px;font-size:13px;color:#4a5562;">
+                    Si el botón no funciona, copia y pega este enlace en tu navegador:
+                </p>
+                <p style="margin:0 0 16px;font-size:13px;word-break:break-all;">
+                    <a href="{{ enlace }}" style="color:#2b547e;">{{ enlace }}</a>
+                </p>
+                <p style="margin:0;font-size:13px;color:#4a5562;">
+                    Si tú no solicitaste cambiar tu contraseña, puedes ignorar este correo de forma segura.
+                </p>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

@@ -3,22 +3,26 @@ import smtplib
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import Prefetch
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from PIL import Image
 
-from .forms import InicioSesionForm, RegistroForm, SolicitudServicioForm
+from .forms import (
+    InicioSesionForm, NuevaContrasenaForm, RegistroForm, SolicitarCambioContrasenaForm, SolicitudServicioForm,
+)
 from .models import (
-    CarruselSeccion, DatosEmpresa, DetalleCatalogo, EntradaCatalogo,
+    CarruselSeccion, CorreoCuenta, DatosEmpresa, DetalleCatalogo, EntradaCatalogo,
     FotoCarrusel, FotoCatalogo, obtener_correo_enlazado, obtener_correo_solicitudes_admin,
 )
 
@@ -167,6 +171,113 @@ def crear_cuenta(request):
 def cerrar_sesion(request):
     logout(request)
     return redirect('inicio')
+
+
+def _buscar_usuario_por_correo(correo):
+    Usuario = get_user_model()
+    cuenta = CorreoCuenta.objects.select_related('usuario').filter(correo=correo).first()
+    if cuenta is not None:
+        usuario = cuenta.usuario
+    else:
+        try:
+            usuario = Usuario.objects.get(email__iexact=correo)
+        except (Usuario.DoesNotExist, Usuario.MultipleObjectsReturned):
+            usuario = None
+    if usuario is not None and usuario.is_active and usuario.has_usable_password():
+        return usuario
+    return None
+
+
+@never_cache
+@require_http_methods(['GET', 'HEAD', 'POST'])
+def solicitar_cambio_contrasena(request):
+    form = SolicitarCambioContrasenaForm(request.POST if request.method == 'POST' else None)
+    if form.is_bound and form.is_valid():
+        correo = form.cleaned_data['email']
+        usuario = _buscar_usuario_por_correo(correo)
+        error_envio = False
+        if usuario is not None:
+            uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
+            token = default_token_generator.make_token(usuario)
+            enlace = request.build_absolute_uri(
+                reverse('confirmar_cambio_contrasena', kwargs={'uidb64': uidb64, 'token': token})
+            )
+            correo_destino = obtener_correo_enlazado(usuario) or correo
+            asunto = 'Cambiar contraseña de tu cuenta - SACMIN SpA'
+            texto_plano = (
+                f'Hola {usuario.username},\n\n'
+                'Recibimos una solicitud para cambiar la contraseña de tu cuenta en SACMIN SpA.\n'
+                'Abre el siguiente enlace para definir una nueva contraseña:\n\n'
+                f'{enlace}\n\n'
+                'Si no solicitaste este cambio, puedes ignorar este correo.\n'
+            )
+            cuerpo_html = render_to_string('correos/cambio_contrasena.html', {
+                'usuario': usuario,
+                'enlace': enlace,
+            })
+            mensaje = EmailMultiAlternatives(
+                subject=asunto,
+                body=texto_plano,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                to=[correo_destino],
+            )
+            mensaje.attach_alternative(cuerpo_html, 'text/html')
+            try:
+                mensaje.send(fail_silently=False)
+            except (smtplib.SMTPException, OSError):
+                error_envio = True
+                form.add_error(
+                    None,
+                    'No se pudo enviar el correo en este momento. Inténtalo nuevamente más tarde.',
+                )
+        if not error_envio:
+            messages.success(
+                request,
+                'Si el correo ingresado está asociado a una cuenta, te enviamos un enlace para cambiar tu contraseña.',
+            )
+            return redirect('solicitar_cambio_contrasena')
+
+    return render(request, 'cambiar_contrasena.html', {
+        'modo': 'solicitar',
+        'form': form,
+    })
+
+
+@sensitive_post_parameters('nueva_contrasena', 'confirmar_contrasena')
+@never_cache
+@require_http_methods(['GET', 'HEAD', 'POST'])
+def confirmar_cambio_contrasena(request, uidb64, token):
+    Usuario = get_user_model()
+    try:
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        usuario = Usuario.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, Usuario.DoesNotExist):
+        usuario = None
+
+    enlace_valido = (
+        usuario is not None
+        and usuario.is_active
+        and default_token_generator.check_token(usuario, token)
+    )
+    if not enlace_valido:
+        return render(request, 'cambiar_contrasena.html', {
+            'modo': 'confirmar',
+            'enlace_valido': False,
+        })
+
+    form = NuevaContrasenaForm(request.POST if request.method == 'POST' else None, usuario=usuario)
+    if form.is_bound and form.is_valid():
+        usuario.set_password(form.cleaned_data['nueva_contrasena'])
+        usuario.save(update_fields=['password'])
+        messages.success(request, 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.')
+        return redirect('iniciar_sesion')
+
+    return render(request, 'cambiar_contrasena.html', {
+        'modo': 'confirmar',
+        'enlace_valido': True,
+        'form': form,
+        'usuario_objetivo': usuario,
+    })
 
 
 @require_safe

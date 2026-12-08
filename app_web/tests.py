@@ -361,3 +361,105 @@ class SupabaseStorageTests(TestCase):
 
         almacen.delete(r'catalogo\foto.webp')
         bucket_mock.remove.assert_called_once_with(['catalogo/foto.webp'])
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class CambioContrasenaTests(TestCase):
+    contrasena_inicial = 'Inicio4729'
+    nueva_contrasena = 'NuevaClave987'
+
+    @classmethod
+    def setUpTestData(cls):
+        Usuario = get_user_model()
+        cls.usuario = Usuario.objects.create_user('cliente_reset', 'cliente@example.com', cls.contrasena_inicial)
+        CorreoCuenta.objects.create(usuario=cls.usuario, correo='cliente@example.com')
+
+    def test_login_muestra_boton_cambiar_contrasena(self):
+        login_page = self.client.get(reverse('iniciar_sesion'))
+        self.assertContains(login_page, reverse('solicitar_cambio_contrasena'))
+        self.assertContains(login_page, 'Cambiar contraseña')
+
+    def test_envia_enlace_al_correo_y_permite_cambiar_contrasena_una_sola_vez(self):
+        respuesta = self.client.post(
+            reverse('solicitar_cambio_contrasena'),
+            {'email': 'Cliente@Example.COM'},
+            follow=True,
+        )
+        self.assertRedirects(respuesta, reverse('solicitar_cambio_contrasena'))
+        self.assertContains(respuesta, 'te enviamos un enlace para cambiar tu contraseña')
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, ['cliente@example.com'])
+        self.assertEqual(len(correo.alternatives), 1)
+        self.assertEqual(correo.alternatives[0][1], 'text/html')
+
+        enlace = next(
+            linea.strip()
+            for linea in correo.body.splitlines()
+            if '/cambiar-contrasena/' in linea
+        )
+        ruta_confirmacion = enlace.split('testserver', 1)[1]
+
+        pantalla = self.client.get(ruta_confirmacion)
+        self.assertEqual(pantalla.status_code, 200)
+        self.assertContains(pantalla, 'Guardar nueva contraseña')
+
+        error_coincidencia = self.client.post(ruta_confirmacion, {
+            'nueva_contrasena': self.nueva_contrasena,
+            'confirmar_contrasena': 'OtraClave987',
+        })
+        self.assertContains(error_coincidencia, 'Las contraseñas no coinciden.')
+
+        error_mayuscula = self.client.post(ruta_confirmacion, {
+            'nueva_contrasena': 'sinmayuscula99',
+            'confirmar_contrasena': 'sinmayuscula99',
+        })
+        self.assertContains(error_mayuscula, 'Incluye al menos una letra mayúscula.')
+
+        exito = self.client.post(ruta_confirmacion, {
+            'nueva_contrasena': self.nueva_contrasena,
+            'confirmar_contrasena': self.nueva_contrasena,
+        }, follow=True)
+        self.assertRedirects(exito, reverse('iniciar_sesion'))
+        self.assertContains(exito, 'Tu contraseña se actualizó correctamente.')
+
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password(self.nueva_contrasena))
+        self.assertRedirects(
+            self.client.post(reverse('iniciar_sesion'), {
+                'email': 'cliente@example.com',
+                'password': self.nueva_contrasena,
+            }),
+            reverse('inicio'),
+        )
+
+        # El mismo enlace ya no es válido después de cambiar la contraseña
+        reuso = self.client.get(ruta_confirmacion)
+        self.assertEqual(reuso.status_code, 200)
+        self.assertContains(reuso, 'Este enlace para cambiar contraseña no es válido')
+
+    def test_no_revela_si_el_correo_no_existe_y_maneja_enlaces_invalidos_y_csrf(self):
+        respuesta = self.client.post(
+            reverse('solicitar_cambio_contrasena'),
+            {'email': 'noexiste@example.com'},
+            follow=True,
+        )
+        self.assertRedirects(respuesta, reverse('solicitar_cambio_contrasena'))
+        self.assertContains(respuesta, 'te enviamos un enlace para cambiar tu contraseña')
+        self.assertEqual(len(mail.outbox), 0)
+
+        invalido = self.client.get(reverse('confirmar_cambio_contrasena', args=['invalido', 'token-malo']))
+        self.assertEqual(invalido.status_code, 200)
+        self.assertContains(invalido, 'Este enlace para cambiar contraseña no es válido')
+
+        cliente_csrf = Client(enforce_csrf_checks=True)
+        self.assertEqual(cliente_csrf.post(reverse('solicitar_cambio_contrasena')).status_code, 403)
+
+    def test_maneja_error_smtp_al_enviar_enlace(self):
+        with patch('django.core.mail.EmailMultiAlternatives.send', side_effect=smtplib.SMTPException('Error SMTP')):
+            respuesta = self.client.post(
+                reverse('solicitar_cambio_contrasena'),
+                {'email': 'cliente@example.com'},
+            )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'No se pudo enviar el correo en este momento.')

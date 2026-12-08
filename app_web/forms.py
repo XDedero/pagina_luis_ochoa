@@ -172,3 +172,64 @@ class SolicitudServicioForm(forms.ModelForm):
         if not re.fullmatch(r'\+?[0-9(). -]+', telefono) or not 7 <= len(digitos) <= 15:
             raise ValidationError('Ingresa un número de teléfono válido.')
         return telefono
+
+
+class SolicitarCambioContrasenaForm(forms.Form):
+    email = forms.EmailField(
+        label='Correo electrónico de tu cuenta',
+        max_length=254,
+        widget=forms.EmailInput(attrs={
+            'autocomplete': 'email',
+            'placeholder': 'nombre@empresa.cl',
+        }),
+        error_messages={
+            'required': 'Ingresa tu correo electrónico.',
+            'invalid': 'Ingresa un correo electrónico válido.',
+        },
+    )
+
+    def clean_email(self):
+        return self.cleaned_data['email'].strip().lower()
+
+
+class NuevaContrasenaForm(forms.Form):
+    nueva_contrasena = forms.CharField(
+        label='Nueva contraseña',
+        min_length=9,
+        strip=False,
+        validators=[validar_mayuscula],
+        widget=forms.PasswordInput(attrs={
+            'autocomplete': 'new-password',
+            'pattern': r'(?=.*\p{Uppercase}).{9,}',
+            'title': 'Usa al menos 9 caracteres y una letra mayúscula.',
+        }),
+        help_text='Mínimo 9 caracteres y una letra mayúscula.',
+        error_messages={
+            'required': 'Ingresa tu nueva contraseña.',
+            'min_length': 'La contraseña debe tener al menos 9 caracteres.',
+        },
+    )
+    confirmar_contrasena = forms.CharField(
+        label='Confirmar nueva contraseña',
+        strip=False,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+        error_messages={'required': 'Confirma tu nueva contraseña.'},
+    )
+
+    def __init__(self, *args, usuario, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.usuario = usuario
+
+    def clean(self):
+        datos = super().clean()
+        nueva = datos.get('nueva_contrasena')
+        confirmar = datos.get('confirmar_contrasena')
+        if nueva and confirmar and nueva != confirmar:
+            self.add_error('confirmar_contrasena', 'Las contraseñas no coinciden.')
+        if nueva and 'nueva_contrasena' not in self.errors:
+            with override('es'):
+                try:
+                    password_validation.validate_password(nueva, self.usuario)
+                except ValidationError as error:
+                    self.add_error('nueva_contrasena', error)
+        return datos

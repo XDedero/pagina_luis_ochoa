@@ -114,6 +114,10 @@ body {
     width: 100%;
 }
 
+.acceso__recuperar {
+    margin-top: 0.75rem;
+}
+
 .acceso__alternativa {
     margin-top: 1.375rem;
     padding-top: 1.125rem;
