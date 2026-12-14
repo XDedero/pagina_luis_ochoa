@@ -1,0 +1,42 @@
+<ul class="{{ lista_clases }}">
+    <li><a href="{% url 'inicio' %}#servicios">Servicios</a></li>
+    <li><a href="{% url 'inicio' %}#proyectos">Proyectos</a></li>
+    <li><a href="{% url 'inicio' %}#sobre-nosotros">Sobre nosotros</a></li>
+    <li>
+        <a class="site-nav__contact" href="{% url 'inicio' %}#contacto">
+            Contacto <span aria-hidden="true">&rarr;</span>
+        </a>
+    </li>
+    {% if es_administrador_sitio %}
+        <li class="site-nav__ajustes">
+            <a class="site-nav__buzon" href="{% url 'buzon_mensajes' %}"
+                {% if request.resolver_match.url_name == 'buzon_mensajes' or request.resolver_match.url_name == 'detalle_mensaje' %}aria-current="page"{% endif %}
+                aria-label="Buz&oacute;n de mensajes{% if solicitudes_sin_leer %} ({{ solicitudes_sin_leer }} sin leer){% endif %}"
+                title="Buz&oacute;n de mensajes">
+                <span>Buz&oacute;n</span>
+                {% if solicitudes_sin_leer %}
+                    <span class="site-nav__insignia">{{ solicitudes_sin_leer }}</span>
+                {% endif %}
+            </a>
+        </li>
+        <li class="site-nav__ajustes">
+            <a class="site-nav__configuracion" href="{% url 'configurar_cuenta' %}"
+                aria-label="Configurar cuenta" title="Configurar cuenta">
+                <span aria-hidden="true">&#9881;&#xfe0e;</span>
+            </a>
+        </li>
+    {% endif %}
+    <li class="site-nav__cuenta{% if es_administrador_sitio %} site-nav__cuenta--administrador{% endif %}">
+        {% if user.is_authenticated %}
+            <form action="{% url 'cerrar_sesion' %}" method="post">
+                {% csrf_token %}
+                <button class="site-nav__accion" type="submit">Cerrar sesi&oacute;n</button>
+            </form>
+        {% else %}
+            <a class="site-nav__accion" href="{% url 'iniciar_sesion' %}"
+                {% if request.resolver_match.url_name == 'iniciar_sesion' %}aria-current="page"{% endif %}>
+                Iniciar sesi&oacute;n
+            </a>
+        {% endif %}
+    </li>
+</ul>

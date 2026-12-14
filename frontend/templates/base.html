@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SACMIN{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/paletas.css' %}?v=2">
-    <link rel="stylesheet" href="{% static 'css/nav.css' %}?v=6">
+    <link rel="stylesheet" href="{% static 'css/nav.css' %}?v=7">
     <script src="{% static 'js/navegacion.js' %}" defer></script>
     {% block extra_head %}{% endblock %}
 </head>
@@ -16,48 +16,20 @@
             <a class="site-nav__logo" href="{% url 'inicio' %}#inicio">
                 <img src="{% static 'logo_sacmin.png' %}" alt="SACMIN, inicio" width="88" height="88">
             </a>
-            <ul class="site-nav__links">
-                <li><a href="{% url 'inicio' %}#servicios">Servicios</a></li>
-                <li><a href="{% url 'inicio' %}#proyectos">Proyectos</a></li>
-                <li><a href="{% url 'inicio' %}#sobre-nosotros">Sobre nosotros</a></li>
-                <li>
-                    <a class="site-nav__contact" href="{% url 'inicio' %}#contacto">
-                        Contacto <span aria-hidden="true">&rarr;</span>
-                    </a>
-                </li>
-                {% if es_administrador_sitio %}
-                    <li class="site-nav__ajustes">
-                        <a class="site-nav__buzon" href="{% url 'buzon_mensajes' %}"
-                            {% if request.resolver_match.url_name == 'buzon_mensajes' or request.resolver_match.url_name == 'detalle_mensaje' %}aria-current="page"{% endif %}
-                            aria-label="Buzón de mensajes{% if solicitudes_sin_leer %} ({{ solicitudes_sin_leer }} sin leer){% endif %}"
-                            title="Buzón de mensajes">
-                            <span>Buzón</span>
-                            {% if solicitudes_sin_leer %}
-                                <span class="site-nav__insignia">{{ solicitudes_sin_leer }}</span>
-                            {% endif %}
-                        </a>
-                    </li>
-                    <li class="site-nav__ajustes">
-                        <a class="site-nav__configuracion" href="{% url 'configurar_cuenta' %}"
-                            aria-label="Configurar cuenta" title="Configurar cuenta">
-                            <span aria-hidden="true">&#9881;&#xfe0e;</span>
-                        </a>
-                    </li>
-                {% endif %}
-                <li class="site-nav__cuenta{% if es_administrador_sitio %} site-nav__cuenta--administrador{% endif %}">
-                    {% if user.is_authenticated %}
-                        <form action="{% url 'cerrar_sesion' %}" method="post">
-                            {% csrf_token %}
-                            <button class="site-nav__accion" type="submit">Cerrar sesión</button>
-                        </form>
-                    {% else %}
-                        <a class="site-nav__accion" href="{% url 'iniciar_sesion' %}"
-                            {% if request.resolver_match.url_name == 'iniciar_sesion' %}aria-current="page"{% endif %}>
-                            Iniciar sesión
-                        </a>
-                    {% endif %}
-                </li>
-            </ul>
+            <button class="site-nav__menu" type="button" aria-label="Abrir men&uacute; de navegaci&oacute;n"
+                aria-haspopup="dialog" aria-controls="site-nav-dialog" aria-expanded="false" data-menu-open>
+                <span class="site-nav__menu-icon" aria-hidden="true"><span></span><span></span><span></span></span>
+            </button>
+            {% include 'includes/site_nav_links.html' with lista_clases='site-nav__links site-nav__links--desktop' %}
+            <dialog class="site-nav__dialog" id="site-nav-dialog" aria-label="Men&uacute; de navegaci&oacute;n" data-menu-dialog>
+                <div class="site-nav__dialog-header">
+                    <h2>Men&uacute;</h2>
+                    <button class="site-nav__dialog-close" type="button" aria-label="Cerrar men&uacute;" data-menu-close>
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                {% include 'includes/site_nav_links.html' with lista_clases='site-nav__links site-nav__links--dialog' %}
+            </dialog>
         </nav>
     </header>
 
