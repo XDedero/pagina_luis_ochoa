@@ -11,9 +11,9 @@
         <li class="site-nav__ajustes">
             <a class="site-nav__buzon" href="{% url 'buzon_mensajes' %}"
                 {% if request.resolver_match.url_name == 'buzon_mensajes' or request.resolver_match.url_name == 'detalle_mensaje' %}aria-current="page"{% endif %}
-                aria-label="Buz&oacute;n de mensajes{% if solicitudes_sin_leer %} ({{ solicitudes_sin_leer }} sin leer){% endif %}"
-                title="Buz&oacute;n de mensajes">
-                <span>Buz&oacute;n</span>
+                aria-label="Buzón de mensajes{% if solicitudes_sin_leer %} ({{ solicitudes_sin_leer }} sin leer){% endif %}"
+                title="Buzón de mensajes">
+                <span>Buzón</span>
                 {% if solicitudes_sin_leer %}
                     <span class="site-nav__insignia">{{ solicitudes_sin_leer }}</span>
                 {% endif %}
@@ -30,12 +30,12 @@
         {% if user.is_authenticated %}
             <form action="{% url 'cerrar_sesion' %}" method="post">
                 {% csrf_token %}
-                <button class="site-nav__accion" type="submit">Cerrar sesi&oacute;n</button>
+                <button class="site-nav__accion" type="submit">Cerrar sesión</button>
             </form>
         {% else %}
             <a class="site-nav__accion" href="{% url 'iniciar_sesion' %}"
                 {% if request.resolver_match.url_name == 'iniciar_sesion' %}aria-current="page"{% endif %}>
-                Iniciar sesi&oacute;n
+                Iniciar sesión
             </a>
         {% endif %}
     </li>

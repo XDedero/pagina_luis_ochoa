@@ -4,7 +4,7 @@ html {
 }
 
 body {
-    background: var(--fondo, #292e35);
+    background: var(--fondo-degradado, var(--fondo, #292e35));
     color: var(--tinta, #f4f6f8);
 }
 
@@ -49,12 +49,15 @@ main section[id] {
 }
 
 .hero::after {
-    background: linear-gradient(
-        90deg,
-        rgb(var(--hero-rgb, 13 25 37) / 98%),
-        rgb(var(--hero-rgb, 13 25 37) / 90%) 29%,
-        rgb(var(--hero-rgb, 13 25 37) / 52%) 56%,
-        rgb(var(--hero-rgb, 13 25 37) / 12%)
+    background: var(
+        --hero-overlay,
+        linear-gradient(
+            90deg,
+            rgb(var(--hero-rgb, 13 25 37) / 98%),
+            rgb(var(--hero-rgb, 13 25 37) / 90%) 29%,
+            rgb(var(--hero-rgb, 13 25 37) / 52%) 56%,
+            rgb(var(--hero-rgb, 13 25 37) / 12%)
+        )
     );
     content: "";
 }
@@ -141,7 +144,7 @@ main section[id] {
 
 .seccion--gris {
     border-block: 1px solid var(--borde);
-    background: var(--fondo-alterno, #242a31);
+    background: var(--fondo-alterno-degradado, var(--fondo-alterno, #242a31));
 }
 
 .cabecera-seccion {
@@ -223,7 +226,7 @@ main section[id] {
     margin: 0;
     padding: 1.15rem var(--ficha-separacion);
     border-bottom: 1px solid var(--borde);
-    background: linear-gradient(105deg, var(--cabecera-ficha-1, #45505b), var(--cabecera-ficha-2, #3b444e));
+    background: var(--cabecera-ficha-fondo, linear-gradient(105deg, var(--cabecera-ficha-1, #45505b), var(--cabecera-ficha-2, #3b444e)));
     color: var(--cabecera-ficha-tinta, #fff);
     font-size: clamp(1.125rem, 2vw, 1.35rem);
 }
@@ -397,7 +400,7 @@ main section[id] {
 }
 
 .seccion--oscura {
-    background: var(--carbon);
+    background: var(--carbon-degradado, var(--carbon));
     color: var(--seccion-oscura-tinta, #fff);
 }
 
@@ -508,10 +511,10 @@ main section[id] {
 .formulario .formulario__confirmacion {
     margin: 0 0 1rem;
     padding: 0.75rem;
-    border: 1px solid #78a891;
+    border: 1px solid var(--confirmacion-borde, #78a891);
     border-radius: 0.5rem;
-    background: #254237;
-    color: #d2f5e3;
+    background: var(--confirmacion-fondo, #254237);
+    color: var(--confirmacion-tinta, #d2f5e3);
 }
 
 .formulario__cuenta,
@@ -616,8 +619,8 @@ html.galeria-abierta {
 }
 
 .galeria-modal__cerrar:is(:hover, :focus-visible) {
-    background: #edf3f8;
-    color: #172431;
+    background: var(--nav-hover-fondo, #edf3f8);
+    color: var(--nav-hover-tinta, #172431);
 }
 
 .galeria-modal__cerrar:focus-visible {
@@ -851,10 +854,13 @@ html.galeria-abierta {
     }
 
     .hero::after {
-        background: linear-gradient(
-            90deg,
-            rgb(var(--hero-rgb, 13 25 37) / 95%),
-            rgb(var(--hero-rgb, 13 25 37) / 65%)
+        background: var(
+            --hero-overlay,
+            linear-gradient(
+                90deg,
+                rgb(var(--hero-rgb, 13 25 37) / 95%),
+                rgb(var(--hero-rgb, 13 25 37) / 65%)
+            )
         );
     }
 

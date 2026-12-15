@@ -25,7 +25,7 @@ html.con-barra-escalera::-webkit-scrollbar {
     box-sizing: border-box;
     width: var(--ancho-barra);
     border-inline-start: 1px solid var(--escalera-borde, #48535e);
-    background: var(--fondo, #292e35);
+    background: var(--carbon, #101114);
 }
 
 .barra-escalera::before {

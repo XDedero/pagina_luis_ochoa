@@ -20,7 +20,7 @@
     padding: 0;
     border: 0;
     border-block: 1px solid var(--nav-borde, #596674);
-    background: linear-gradient(180deg, var(--nav-1, #3a414a), var(--nav-2, #2c3138));
+    background: var(--nav-degradado, linear-gradient(180deg, var(--nav-1, #3a414a), var(--nav-2, #2c3138)));
     color: var(--nav-indicador, #b8d4ec);
     cursor: pointer;
 }
@@ -89,7 +89,10 @@
 
 .carrusel-seccion__visor::before {
     inset: 0;
-    background: var(--carbon);
+    background: var(
+        --carrusel-fondo,
+        linear-gradient(90deg, var(--resplandor, #394b5c) 0%, var(--fondo, #292e35) 55%, var(--carbon, #1d242c) 100%)
+    );
     content: "";
 }
 

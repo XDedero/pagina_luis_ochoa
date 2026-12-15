@@ -3,9 +3,9 @@ PALETA_POR_DEFECTO = 'acero_ambar'
 PALETAS_SITIO = (
     {
         'codigo': 'acero_ambar',
-        'nombre': 'Acero y Ámbar (Original)',
-        'descripcion': 'Gris acero industrial con detalles en ámbar cálido.',
-        'muestras': ['#292e35', '#333b44', '#f4bb63', '#3b586f', '#f4f6f8'],
+        'nombre': 'Grafito y Amarillo Anaranjado (Original)',
+        'descripcion': 'Difuminado de amarillo anaranjado a la izquierda hacia negro grafito a la derecha, botones naranjos y letras amarillas.',
+        'muestras': ['#9c570c', '#101114', '#c94e08', '#a64208', '#ffe666'],
     },
     {
         'codigo': 'azul_cobalto',

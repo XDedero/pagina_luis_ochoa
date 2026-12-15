@@ -3,7 +3,7 @@
     min-height: calc(100svh - var(--altura-nav));
     box-sizing: border-box;
     padding: clamp(1.5rem, 5vw, 4rem) 1rem;
-    background: radial-gradient(ellipse at 20% 0%, var(--resplandor, #394b5c), var(--fondo) 62%);
+    background: var(--editor-fondo, radial-gradient(ellipse at 20% 0%, var(--resplandor, #394b5c), var(--fondo) 62%));
 }
 
 .editor__contenedor {
@@ -366,7 +366,7 @@
 
 .buzon__boton-whatsapp {
     background: #0b634b;
-    color: #fff;
+    color: var(--tinta, #fff);
 }
 
 .buzon__boton-whatsapp:is(:hover, :focus-visible) {
@@ -398,7 +398,7 @@
 
 .editor__boton--eliminar:is(:hover, :focus-visible) {
     background: #612d34;
-    color: #fff;
+    color: var(--tinta, #fff);
 }
 
 .buzon__aviso {

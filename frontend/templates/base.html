@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SACMIN{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/paletas.css' %}?v=2">
-    <link rel="stylesheet" href="{% static 'css/nav.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'css/paletas.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/nav.css' %}?v=8">
     <script src="{% static 'js/navegacion.js' %}" defer></script>
     {% block extra_head %}{% endblock %}
 </head>
@@ -14,7 +14,7 @@
     <header class="site-header">
         <nav class="site-nav" aria-label="Navegación principal">
             <a class="site-nav__logo" href="{% url 'inicio' %}#inicio">
-                <img src="{% static 'logo_sacmin.png' %}" alt="SACMIN, inicio" width="88" height="88">
+                <img src="{% static 'logo_sacmin.png' %}?v=2" alt="SACMIN, inicio" width="104" height="79" decoding="async" fetchpriority="high">
             </a>
             <button class="site-nav__menu" type="button" aria-label="Abrir men&uacute; de navegaci&oacute;n"
                 aria-haspopup="dialog" aria-controls="site-nav-dialog" aria-expanded="false" data-menu-open>

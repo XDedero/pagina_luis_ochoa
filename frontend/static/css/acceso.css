@@ -17,7 +17,7 @@ body {
     display: grid;
     align-items: center;
     padding: clamp(1rem, 5vw, 4rem) max(1rem, 4vw);
-    background: radial-gradient(ellipse at 20% 0%, var(--resplandor, #394b5c), var(--fondo) 65%);
+    background: var(--editor-fondo, radial-gradient(ellipse at 20% 0%, var(--resplandor, #394b5c), var(--fondo) 65%));
 }
 
 .acceso__panel {
