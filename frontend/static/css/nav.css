@@ -221,10 +221,11 @@ body {
 }
 
 .site-nav__links > li > a:not(.site-nav__contact):not(.site-nav__buzon):not(.site-nav__configuracion):not(.site-nav__accion):is(:hover, :focus-visible) {
-    border-color: transparent;
-    background: transparent;
-    color: var(--nav-tinta, #f1f5f9);
-    box-shadow: none;
+    border-color: rgb(var(--acento-rgb, 245 158 11) / 28%);
+    background: rgb(var(--acento-rgb, 245 158 11) / 12%);
+    color: var(--nav-activo-tinta, var(--ambar, #f59e0b));
+    text-shadow: 0 0 12px rgb(var(--acento-rgb, 245 158 11) / 55%);
+    box-shadow: 0 0 16px rgb(var(--acento-rgb, 245 158 11) / 20%);
     transform: none;
 }
 
@@ -237,6 +238,7 @@ body {
 
 .site-nav__links a[aria-current="location"]:is(:hover, :focus-visible) {
     color: var(--nav-activo-tinta, var(--ambar, #f59e0b));
+    text-shadow: 0 0 12px rgb(var(--acento-rgb, 245 158 11) / 55%);
 }
 
 .site-nav__cuenta form {
