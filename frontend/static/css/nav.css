@@ -69,7 +69,7 @@ body {
 
 .site-nav__logo:is(:hover, :focus-visible) img {
     transform: scale(1.18) translateY(-2px);
-    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 52%)) drop-shadow(0 0 8px rgb(235 190 95 / 32%)) brightness(1.04);
+    filter: drop-shadow(0 8px 14px rgb(0 0 0 / 52%)) drop-shadow(0 0 8px rgb(255, 200, 0)) brightness(1.04);
 }
 
 .site-nav__logo:active img {
@@ -219,8 +219,8 @@ body {
 
 .site-nav__links .site-nav__accion {
     width: 100%;
-    border-color: var(--ambar, #f4bb63);
-    background-color: var(--ambar, #f4bb63);
+    border-color: var(--ambar, #f6d25d);
+    background-color: var(--ambar, #ffd85a);
     color: var(--tinta-acento, #21170b);
     cursor: pointer;
     white-space: nowrap;
@@ -263,7 +263,7 @@ body {
     box-sizing: border-box;
     place-items: center;
     border-radius: 999px;
-    background: var(--ambar, #f4bb63);
+    background: var(--ambar, #efbd3f);
     color: var(--tinta-acento, #21170b);
     font-size: 0.78rem;
     font-weight: 800;
