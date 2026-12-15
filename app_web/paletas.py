@@ -4,8 +4,8 @@ PALETAS_SITIO = (
     {
         'codigo': 'acero_ambar',
         'nombre': 'Grafito y Amarillo Anaranjado (Original)',
-        'descripcion': 'Difuminado de amarillo anaranjado a la izquierda hacia negro grafito a la derecha, botones naranjos y letras amarillas.',
-        'muestras': ['#e99c0c', '#000000', '#ad5600', '#8c4400', '#ffe159'],
+        'descripcion': 'Difuminado naranja a la izquierda hacia negro a la derecha, botones naranjos y letras blancas.',
+        'muestras': ['#e99c0c', '#000000', '#ad5600', '#8c4400', '#ffffff'],
     },
     {
         'codigo': 'azul_cobalto',

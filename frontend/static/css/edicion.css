@@ -407,7 +407,7 @@
     border: 1px solid #c9a15d;
     border-radius: 0.5rem;
     background: #3d3524;
-    color: #ffe2ad;
+    color: var(--tinta, #ffffff);
     line-height: 1.5;
 }
 

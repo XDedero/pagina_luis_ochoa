@@ -77,7 +77,7 @@ main section[id] {
 }
 
 .hero .rotulo {
-    color: var(--ambar);
+    color: var(--rotulo-hero-tinta, var(--ambar));
 }
 
 .hero h1 {

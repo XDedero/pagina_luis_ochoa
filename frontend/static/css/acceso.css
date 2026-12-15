@@ -77,7 +77,7 @@ body {
 }
 
 .acceso__fotografia .rotulo {
-    color: var(--ambar);
+    color: var(--rotulo-hero-tinta, var(--ambar));
 }
 
 .acceso__contenido {
