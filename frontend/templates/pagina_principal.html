@@ -5,9 +5,9 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=10">
-<link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=7">
-<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=11">
+<link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=9">
 <script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
 <script src="{% static 'js/galeria.js' %}?v=2" defer></script>
 <script src="{% static 'js/carruseles.js' %}?v=6" defer></script>
@@ -61,7 +61,25 @@
             <div class="servicios{% if servicios|length >= 3 %} catalogo--tres-columnas{% endif %}">
                 {% for servicio in servicios %}
                 <article class="servicio">
-                    <h3>{{ servicio.titulo }}</h3>
+                    <div class="servicio__cabecera">
+                        <div class="servicio__titulo-grupo">
+                            <span class="servicio__icono" aria-hidden="true">
+                                {% if 'electr' in servicio.titulo|lower %}
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+                                {% elif 'mec' in servicio.titulo|lower or 'manten' in servicio.titulo|lower %}
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                                {% elif 'inform' in servicio.titulo|lower or 'soft' in servicio.titulo|lower or 'web' in servicio.titulo|lower %}
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 10-2 2 2 2"/><path d="m15 10 2 2-2 2"/></svg>
+                                {% else %}
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>
+                                {% endif %}
+                            </span>
+                            <h3>{{ servicio.titulo }}</h3>
+                        </div>
+                        {% with total=servicio.detalles.all|length %}
+                            <span class="servicio__contador">{{ total }} servicio{% if total != 1 %}s{% endif %}</span>
+                        {% endwith %}
+                    </div>
                     <ul class="servicio__lista">
                         {% for detalle in servicio.detalles.all %}
                             <li class="ficha servicio__item">

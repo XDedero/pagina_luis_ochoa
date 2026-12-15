@@ -17,7 +17,12 @@ body {
     display: grid;
     align-items: center;
     padding: clamp(1rem, 5vw, 4rem) max(1rem, 4vw);
-    background: var(--editor-fondo, radial-gradient(ellipse at 20% 0%, var(--resplandor, #394b5c), var(--fondo) 65%));
+    background-color: var(--fondo, #0b0f17);
+    background-image:
+        radial-gradient(ellipse 65% 40% at 50% 0%, var(--resplandor, rgb(245 158 11 / 12%)), transparent 70%),
+        linear-gradient(to right, var(--rejilla-linea, rgb(148 163 184 / 7%)) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--rejilla-linea, rgb(148 163 184 / 7%)) 1px, transparent 1px);
+    background-size: 100% 100%, 44px 44px, 44px 44px;
 }
 
 .acceso__panel {
@@ -26,21 +31,21 @@ body {
     width: min(100%, 62rem);
     margin-inline: auto;
     overflow: hidden;
-    border: 1px solid var(--borde-acento, #657484);
+    border: 1px solid var(--borde, #1e2738);
     border-radius: 1rem;
-    background: var(--superficie);
-    box-shadow: 0 1.25rem 3.5rem rgb(12 19 26 / 36%);
+    background: var(--superficie, #101521);
+    box-shadow: 0 1.25rem 3.5rem rgb(0 0 0 / 45%);
 }
 
 .acceso__fotografia {
-    --tinta: var(--seccion-oscura-tinta, #ffffff);
+    --tinta: var(--seccion-oscura-tinta, #f8fafc);
     position: relative;
     isolation: isolate;
     display: grid;
     align-items: end;
     margin: 0;
     padding: clamp(1.5rem, 4vw, 2.75rem);
-    background: var(--carbon);
+    background: var(--carbon, #080b12);
     color: var(--tinta);
 }
 
@@ -62,7 +67,7 @@ body {
 }
 
 .acceso__fotografia::after {
-    background: linear-gradient(0deg, rgb(var(--hero-rgb, 13 25 37) / 96%), rgb(var(--hero-rgb, 13 25 37) / 10%) 68%);
+    background: linear-gradient(0deg, rgb(var(--hero-rgb, 8 11 18) / 96%), rgb(var(--hero-rgb, 8 11 18) / 14%) 68%);
     content: "";
 }
 
@@ -95,6 +100,8 @@ body {
 .acceso__formulario {
     padding: 0;
     border: 0;
+    box-shadow: none;
+    background: transparent;
 }
 
 .acceso__ayuda {
@@ -108,8 +115,9 @@ body {
     margin-bottom: 1rem;
     padding: 0.75rem;
     border: 1px solid #b77c85;
-    border-radius: 0.5rem;
+    border-radius: 0.55rem;
     background: #3e2c34;
+    color: #ffe4e6;
 }
 
 .acceso__contenido .boton {
@@ -123,7 +131,7 @@ body {
 .acceso__alternativa {
     margin-top: 1.375rem;
     padding-top: 1.125rem;
-    border-top: 1px solid var(--borde-acento, #657484);
+    border-top: 1px solid var(--borde, #1e2738);
     text-align: center;
 }
 
@@ -134,13 +142,15 @@ body {
 }
 
 .acceso__enlace {
-    border-color: var(--acento-borde, #72899f);
-    color: var(--acento-claro);
+    border-color: var(--nav-boton-borde, #253046);
+    background: var(--nav-boton-fondo, #141a27);
+    color: var(--nav-tinta, #f1f5f9);
 }
 
 .acceso__enlace:is(:hover, :focus-visible) {
-    background: var(--acero);
-    color: var(--boton-enviar-tinta, #fff);
+    border-color: var(--acento-borde, rgb(245 158 11 / 55%));
+    background: var(--nav-hover-fondo, #1b2436);
+    color: var(--nav-hover-tinta, #ffffff);
 }
 
 .acceso__enlace:focus-visible {
@@ -164,7 +174,7 @@ body {
     }
 
     .acceso__fotografia::after {
-        background: linear-gradient(90deg, rgb(var(--hero-rgb, 13 25 37) / 98%), rgb(var(--hero-rgb, 13 25 37) / 30%));
+        background: linear-gradient(90deg, rgb(var(--hero-rgb, 8 11 18) / 96%), rgb(var(--hero-rgb, 8 11 18) / 30%));
     }
 
     .acceso__contenido {

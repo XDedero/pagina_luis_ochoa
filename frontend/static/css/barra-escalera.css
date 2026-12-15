@@ -24,8 +24,8 @@ html.con-barra-escalera::-webkit-scrollbar {
     inset-inline-end: 0;
     box-sizing: border-box;
     width: var(--ancho-barra);
-    border-inline-start: 1px solid var(--escalera-borde, #48535e);
-    background: var(--carbon, #101114);
+    border-inline-start: 1px solid var(--escalera-borde, #1e2738);
+    background: var(--carbon, #080b12);
 }
 
 .barra-escalera::before {
@@ -33,8 +33,8 @@ html.con-barra-escalera::-webkit-scrollbar {
     inset-block: 0;
     inset-inline: calc((100% - var(--ancho-figura) * 0.82) / 2);
     background:
-        linear-gradient(90deg, var(--escalera-riel, #65717d) 2px, transparent 2px calc(100% - 2px), var(--escalera-riel, #65717d) 0),
-        repeating-linear-gradient(180deg, var(--escalera-peldano, #56616c) 0 2px, transparent 2px var(--separacion-escalones));
+        linear-gradient(90deg, var(--escalera-riel, #f59e0b) 2px, transparent 2px calc(100% - 2px), var(--escalera-riel, #f59e0b) 0),
+        repeating-linear-gradient(180deg, var(--escalera-peldano, #b45309) 0 2px, transparent 2px var(--separacion-escalones));
     pointer-events: none;
     content: "";
 }
@@ -60,7 +60,7 @@ html.con-barra-escalera::-webkit-scrollbar {
 }
 
 .barra-escalera__control:focus-visible {
-    outline: 2px solid var(--acento-claro, #b8d4ec);
+    outline: 2px solid var(--acento-claro, #fbbf24);
     outline-offset: -3px;
 }
 
