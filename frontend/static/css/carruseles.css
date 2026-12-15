@@ -20,13 +20,18 @@
     padding: 0;
     border: 0;
     border-block: 1px solid var(--nav-borde, #596674);
-    background: var(--nav-degradado, linear-gradient(180deg, var(--nav-1, #3a414a), var(--nav-2, #2c3138)));
+    background: var(
+        --carrusel-barra-fondo,
+        var(--nav-degradado, linear-gradient(180deg, var(--nav-1, #3a414a), var(--nav-2, #2c3138)))
+    );
     color: var(--nav-indicador, #b8d4ec);
     cursor: pointer;
+    transition: border-color 180ms ease, filter 180ms ease, color 180ms ease;
 }
 
 .carrusel-seccion__barra:not(:disabled):is(:hover, [aria-expanded="true"]) {
-    background: var(--nav-contacto-fondo, #3b5269);
+    border-block-color: var(--acento-borde, var(--nav-borde, #596674));
+    background: var(--carrusel-barra-activa, var(--nav-contacto-fondo, #3b5269));
 }
 
 .carrusel-seccion__barra:disabled {

@@ -125,12 +125,14 @@ main section[id] {
 }
 
 .boton--acento {
-    background: var(--ambar);
+    border-color: var(--boton-acento-borde, transparent);
+    background: var(--boton-acento-fondo, var(--ambar));
     color: var(--tinta-acento, #21170b);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 28%);
 }
 
 .boton--acento:hover {
-    background: var(--ambar-hover, #ffd38e);
+    background: var(--boton-acento-hover, var(--ambar-hover, #ffd38e));
 }
 
 .boton--acento:focus-visible {
@@ -565,12 +567,14 @@ main section[id] {
 }
 
 .boton--enviar {
-    background: var(--acero);
+    border-color: var(--boton-acento-borde, transparent);
+    background: var(--boton-enviar-fondo, var(--acero));
     color: var(--boton-enviar-tinta, #fff);
+    box-shadow: 0 2px 10px rgb(0 0 0 / 28%);
 }
 
 .boton--enviar:hover {
-    background: var(--acero-hover, #152d42);
+    background: var(--boton-enviar-hover, var(--acero-hover, #152d42));
 }
 
 .formulario :focus-visible {
