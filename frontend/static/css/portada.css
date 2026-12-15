@@ -153,6 +153,11 @@ main section[id] {
     justify-content: space-between;
     gap: 0.75rem 2rem;
     margin-bottom: 1.75rem;
+    padding: var(--panel-seccion-relleno, 0);
+    border: var(--panel-seccion-borde, 0);
+    border-inline-start: var(--panel-seccion-borde-izq, var(--panel-seccion-borde, 0));
+    border-radius: var(--panel-seccion-radio, 0);
+    background: var(--panel-seccion-fondo, transparent);
 }
 
 .seccion h2 {
@@ -359,6 +364,15 @@ main section[id] {
     background: var(--ficha-hover-fondo, #fff);
     color: var(--ficha-hover-tinta, #172431);
     box-shadow: 0 0 18px rgb(219 239 255 / 25%);
+}
+
+.nosotros,
+.contacto {
+    padding: var(--panel-seccion-relleno, 0);
+    border: var(--panel-seccion-borde, 0);
+    border-inline-start: var(--panel-seccion-borde-izq, var(--panel-seccion-borde, 0));
+    border-radius: var(--panel-seccion-radio, 0);
+    background: var(--panel-seccion-fondo, transparent);
 }
 
 .nosotros p:last-child {
