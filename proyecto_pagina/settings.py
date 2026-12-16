@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 import os
+import re
 import sys
 
 import dj_database_url
@@ -34,6 +35,31 @@ def env_bool(nombre, defecto=False):
 def env_list(nombre, defecto=''):
     crudo = os.getenv(nombre, defecto)
     return [item.strip() for item in crudo.split(',') if item.strip()]
+
+
+def env_limpio(nombre, defecto=''):
+    return os.getenv(nombre, defecto).strip().strip('"').strip("'").strip()
+
+
+def normalizar_supabase_url(valor):
+    url = valor.strip().strip('"').strip("'").strip().rstrip('/')
+    if not url:
+        return ''
+    coincidencia_panel = re.search(r'supabase\.com/dashboard/project/([a-z0-9-]+)', url, re.IGNORECASE)
+    if coincidencia_panel:
+        return f'https://{coincidencia_panel.group(1)}.supabase.co'
+    for sufijo in ('/storage/v1', '/rest/v1', '/auth/v1'):
+        if url.endswith(sufijo):
+            url = url[:-len(sufijo)].rstrip('/')
+    return url
+
+
+def elegir_clave_secreta_supabase(*nombres):
+    candidatas = [env_limpio(nombre) for nombre in nombres]
+    for clave in candidatas:
+        if clave and not clave.startswith('sb_publishable_') and clave != 'eyJ...':
+            return clave
+    return next((clave for clave in candidatas if clave), '')
 
 
 EN_TESTS = 'test' in sys.argv and not env_bool('TEST_SUPABASE_DB', False)
@@ -172,16 +198,14 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 # Supabase Storage
-SUPABASE_URL = os.getenv('SUPABASE_URL', '').strip()
-SUPABASE_PUBLISHABLE_KEY = os.getenv('SUPABASE_PUBLISHABLE_KEY', '').strip()
-SUPABASE_SECRET_KEY = os.getenv('SUPABASE_SECRET_KEY', '').strip()
-SUPABASE_SERVICE_ROLE_KEY = (
-    os.getenv('SUPABASE_SERVICE_ROLE_KEY', '').strip()
-    or SUPABASE_SECRET_KEY
-    or os.getenv('SUPABASE_KEY', '').strip()
+SUPABASE_URL = normalizar_supabase_url(env_limpio('SUPABASE_URL'))
+SUPABASE_PUBLISHABLE_KEY = env_limpio('SUPABASE_PUBLISHABLE_KEY')
+SUPABASE_SECRET_KEY = env_limpio('SUPABASE_SECRET_KEY')
+SUPABASE_SERVICE_ROLE_KEY = elegir_clave_secreta_supabase(
+    'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY', 'SUPABASE_KEY',
 )
-SUPABASE_JWKS_URL = os.getenv('SUPABASE_JWKS_URL', '').strip()
-SUPABASE_BUCKET = os.getenv('SUPABASE_BUCKET', 'imagenes').strip() or 'imagenes'
+SUPABASE_JWKS_URL = env_limpio('SUPABASE_JWKS_URL')
+SUPABASE_BUCKET = env_limpio('SUPABASE_BUCKET', 'imagenes') or 'imagenes'
 
 if SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY and not EN_TESTS:
     USANDO_SUPABASE_STORAGE = True

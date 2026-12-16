@@ -47,6 +47,21 @@ SECCIONES = {
 logger = logging.getLogger(__name__)
 
 
+def _mensaje_error_storage(error, destino='las imágenes'):
+    clave = getattr(settings, 'SUPABASE_SERVICE_ROLE_KEY', '')
+    pista_clave = ''
+    if clave.startswith('sb_publishable_') or 'unauthorized' in str(error).lower() or 'row-level security' in str(error).lower():
+        pista_clave = (
+            ' La clave configurada no tiene permisos de escritura: usa la clave secreta '
+            '(SUPABASE_SECRET_KEY o SUPABASE_SERVICE_ROLE_KEY que comienza con sb_secret_ o service_role), '
+            'no la clave pública sb_publishable_.'
+        )
+    return (
+        f'No se pudieron guardar {destino} en Supabase Storage ({type(error).__name__}: {error}).'
+        f'{pista_clave}'
+    )
+
+
 def _limpiar_subidas_fallidas(formsets, existentes_previas, pks_previas):
     for formset in formsets:
         for fila in formset.forms:
@@ -140,18 +155,14 @@ def configurar_catalogo(request, tipo, pk=None):
                     for fotos in formsets_fotos:
                         fotos.save()
                 return redirect(enlace_seccion(ancla))
-            except (StorageException, ImproperlyConfigured, httpx.HTTPError, OSError):
+            except (StorageException, ImproperlyConfigured, httpx.HTTPError, OSError) as error:
                 logger.exception('Error al subir imágenes del catálogo "%s".', tipo)
                 if pk is None:
                     entrada.pk = None
                 for fila, _ in filas:
                     fila.instance.pk = pks_detalles.get(id(fila.instance))
                 _limpiar_subidas_fallidas(formsets_fotos, existentes, pks_fotos)
-                form.add_error(
-                    None,
-                    'No se pudieron guardar las imágenes en Supabase Storage. '
-                    'Verifica la configuración de SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY e inténtalo nuevamente.',
-                )
+                form.add_error(None, _mensaje_error_storage(error, 'las imágenes'))
 
     plantilla = detalles.empty_form
     return render(request, 'edicion/editar.html', {
@@ -213,7 +224,7 @@ def configurar_datos(request, seccion):
             with transaction.atomic():
                 # Actualiza solo los campos de esta sección si hay otros editores abiertos.
                 empresa = form.save(commit=False)
-                empresa.save(update_fields=form.fields)
+                empresa.save(update_fields=list(form.fields))
                 if campos is not None:
                     campos.save()
             return redirect(regreso)
@@ -261,14 +272,10 @@ def configurar_carrusel(request, seccion):
                         return redirect(enlace_seccion(seccion))
                     transaction.set_rollback(True)
                     form.add_error(None, 'Las imágenes cambiaron. Recarga este editor para continuar.')
-            except (StorageException, ImproperlyConfigured, httpx.HTTPError, OSError):
+            except (StorageException, ImproperlyConfigured, httpx.HTTPError, OSError) as error:
                 logger.exception('Error al subir imágenes del carrusel "%s".', seccion)
                 _limpiar_subidas_fallidas([fotos], existentes, pks_fotos)
-                form.add_error(
-                    None,
-                    'No se pudieron guardar las imágenes del carrusel en Supabase Storage. '
-                    'Verifica la configuración de SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY e inténtalo nuevamente.',
-                )
+                form.add_error(None, _mensaje_error_storage(error, 'las imágenes del carrusel'))
 
     return render(request, 'edicion/editar.html', {
         'titulo': f'Carrusel de {carrusel.get_seccion_display()}',

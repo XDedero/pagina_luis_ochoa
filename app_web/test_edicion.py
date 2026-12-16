@@ -509,6 +509,6 @@ class EdicionTests(TestCase):
             respuesta = self.client.post(ruta, datos)
 
         self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(respuesta, 'No se pudieron guardar las imágenes en Supabase Storage.')
+        self.assertContains(respuesta, 'No se pudieron guardar las imágenes en Supabase Storage (StorageException: Bucket error).')
         self.assertFalse(EntradaCatalogo.objects.filter(titulo='Equipo con fallo de almacenamiento').exists())
         mock_delete.assert_called_once_with('catalogo/primera.webp')

@@ -445,6 +445,26 @@ class SupabaseStorageTests(TestCase):
         self.assertEqual(mock_create_client.call_count, 2)
         bucket_nuevo.upload.assert_called_once()
 
+    def test_normaliza_url_y_prioriza_clave_secreta_supabase(self):
+        from proyecto_pagina.settings import elegir_clave_secreta_supabase, normalizar_supabase_url
+
+        self.assertEqual(
+            normalizar_supabase_url('"https://abcxyz.supabase.co/"'),
+            'https://abcxyz.supabase.co',
+        )
+        self.assertEqual(
+            normalizar_supabase_url('https://supabase.com/dashboard/project/cveulqpbqazqsxxpcjrh/settings/api'),
+            'https://cveulqpbqazqsxxpcjrh.supabase.co',
+        )
+        with patch.dict('os.environ', {
+            'SUPABASE_SERVICE_ROLE_KEY': 'sb_publishable_publica',
+            'SUPABASE_SECRET_KEY': '"sb_secret_real_123"',
+        }, clear=False):
+            self.assertEqual(
+                elegir_clave_secreta_supabase('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY'),
+                'sb_secret_real_123',
+            )
+
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class CambioContrasenaTests(TestCase):

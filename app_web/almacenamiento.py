@@ -17,7 +17,7 @@ class SupabaseStorage(Storage):
     """Backend de almacenamiento para guardar y servir imágenes desde Supabase Storage."""
 
     def __init__(self, supabase_url=None, supabase_key=None, bucket_name=None):
-        self.supabase_url = (supabase_url or getattr(settings, 'SUPABASE_URL', '')).strip()
+        self.supabase_url = (supabase_url or getattr(settings, 'SUPABASE_URL', '')).strip().rstrip('/')
         self.supabase_key = (supabase_key or getattr(settings, 'SUPABASE_SERVICE_ROLE_KEY', '')).strip()
         self.bucket_name = (bucket_name or getattr(settings, 'SUPABASE_BUCKET', 'imagenes')).strip() or 'imagenes'
         self._cliente = None
@@ -56,19 +56,26 @@ class SupabaseStorage(Storage):
             cliente = self._obtener_cliente()
             try:
                 cliente.storage.get_bucket(self.bucket_name)
-            except StorageException:
-                try:
-                    cliente.storage.create_bucket(
-                        self.bucket_name,
-                        name=self.bucket_name,
-                        options={
-                            'public': True,
-                            'allowed_mime_types': ['image/webp', 'image/avif', 'image/png', 'image/jpeg'],
-                        },
-                    )
-                except StorageException as error:
-                    if 'already exists' not in str(error).lower() and getattr(error, 'status', None) != 409:
-                        raise
+            except StorageException as error_bucket:
+                texto = str(error_bucket).lower()
+                if 'not found' in texto or getattr(error_bucket, 'status', None) == 404:
+                    try:
+                        cliente.storage.create_bucket(
+                            self.bucket_name,
+                            name=self.bucket_name,
+                            options={
+                                'public': True,
+                                'allowed_mime_types': ['image/webp', 'image/avif', 'image/png', 'image/jpeg'],
+                            },
+                        )
+                    except StorageException as error_creacion:
+                        if (
+                            'already exists' not in str(error_creacion).lower()
+                            and getattr(error_creacion, 'status', None) != 409
+                        ):
+                            raise
+                else:
+                    raise
 
         self._ejecutar(_verificar)
         self._bucket_verificado = True
