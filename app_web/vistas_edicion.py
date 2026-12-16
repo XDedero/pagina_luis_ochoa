@@ -1,8 +1,11 @@
+import logging
 import smtplib
 
+import httpx
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
+from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
 from django.db.models import Count
@@ -15,6 +18,7 @@ from django.utils.translation import override
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_safe
+from storage3.exceptions import StorageException
 
 from .correo import enviar_correo_sistema
 from .edicion import (
@@ -40,6 +44,27 @@ SECCIONES = {
     'proyectos': 'texto de Proyectos', 'sobre-nosotros': 'Sobre nosotros', 'contacto': 'Contacto',
     'apariencia': 'color del texto',
 }
+logger = logging.getLogger(__name__)
+
+
+def _limpiar_subidas_fallidas(formsets, existentes_previas, pks_previas):
+    for formset in formsets:
+        for fila in formset.forms:
+            instancia = getattr(fila, 'instance', None)
+            if instancia is None:
+                continue
+            instancia.pk = pks_previas.get(id(instancia))
+            archivo = getattr(instancia, 'archivo', None)
+            nombre = getattr(archivo, 'name', '')
+            if nombre not in existentes_previas:
+                if nombre and getattr(archivo, '_committed', False):
+                    try:
+                        archivo.storage.delete(nombre)
+                    except Exception:
+                        pass
+                instancia.archivo = ''
+                instancia.ancho = 0
+                instancia.alto = 0
 
 
 def obtener_catalogo(tipo):
@@ -86,19 +111,47 @@ def configurar_catalogo(request, tipo, pk=None):
         valido = form.is_valid()
         detalles_validos = detalles.is_valid()
         fotos_validas = [
-            fotos.is_valid() for fila, fotos in filas if not fila.cleaned_data.get('DELETE')
+            fotos.is_valid() for fila, fotos in filas
+            if not getattr(fila, 'cleaned_data', {}).get('DELETE')
         ]
         if valido and detalles_validos and all(fotos_validas):
-            with transaction.atomic():
-                if pk is not None:
-                    # Bloquea la entrada para que no se elimine mientras se guardan sus detalles.
-                    get_object_or_404(EntradaCatalogo.objects.select_for_update(), tipo=tipo, pk=pk)
-                form.save()
-                detalles.save()
-                for fila, fotos in filas:
-                    if not fila.cleaned_data.get('DELETE'):
+            formsets_fotos = [
+                fotos for fila, fotos in filas if not getattr(fila, 'cleaned_data', {}).get('DELETE')
+            ]
+            existentes = {
+                fila_foto.instance.archivo.name
+                for fs in formsets_fotos
+                for fila_foto in fs.forms
+                if fila_foto.instance.pk and fila_foto.instance.archivo and fila_foto.instance.archivo.name
+            }
+            pks_detalles = {id(fila.instance): fila.instance.pk for fila, _ in filas}
+            pks_fotos = {
+                id(fila_foto.instance): fila_foto.instance.pk
+                for fs in formsets_fotos
+                for fila_foto in fs.forms
+            }
+            try:
+                with transaction.atomic():
+                    if pk is not None:
+                        # Bloquea la entrada para que no se elimine mientras se guardan sus detalles.
+                        get_object_or_404(EntradaCatalogo.objects.select_for_update(), tipo=tipo, pk=pk)
+                    form.save()
+                    detalles.save()
+                    for fotos in formsets_fotos:
                         fotos.save()
-            return redirect(enlace_seccion(ancla))
+                return redirect(enlace_seccion(ancla))
+            except (StorageException, ImproperlyConfigured, httpx.HTTPError, OSError):
+                logger.exception('Error al subir imágenes del catálogo "%s".', tipo)
+                if pk is None:
+                    entrada.pk = None
+                for fila, _ in filas:
+                    fila.instance.pk = pks_detalles.get(id(fila.instance))
+                _limpiar_subidas_fallidas(formsets_fotos, existentes, pks_fotos)
+                form.add_error(
+                    None,
+                    'No se pudieron guardar las imágenes en Supabase Storage. '
+                    'Verifica la configuración de SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY e inténtalo nuevamente.',
+                )
 
     plantilla = detalles.empty_form
     return render(request, 'edicion/editar.html', {
@@ -192,15 +245,30 @@ def configurar_carrusel(request, seccion):
         valido = form.is_valid()
         fotos_validas = fotos.is_valid()
         if valido and fotos_validas:
-            with transaction.atomic():
-                form.save()
-                originales = [fila.instance.pk for fila in fotos.initial_forms]
-                actuales = set(carrusel.fotos.values_list('pk', flat=True))
-                if len(originales) == len(actuales) and set(originales) == actuales:
-                    fotos.save()
-                    return redirect(enlace_seccion(seccion))
-                transaction.set_rollback(True)
-                form.add_error(None, 'Las imágenes cambiaron. Recarga este editor para continuar.')
+            existentes = {
+                fila.instance.archivo.name
+                for fila in fotos.forms
+                if fila.instance.pk and fila.instance.archivo and fila.instance.archivo.name
+            }
+            pks_fotos = {id(fila.instance): fila.instance.pk for fila in fotos.forms}
+            try:
+                with transaction.atomic():
+                    form.save()
+                    originales = [fila.instance.pk for fila in fotos.initial_forms]
+                    actuales = set(carrusel.fotos.values_list('pk', flat=True))
+                    if len(originales) == len(actuales) and set(originales) == actuales:
+                        fotos.save()
+                        return redirect(enlace_seccion(seccion))
+                    transaction.set_rollback(True)
+                    form.add_error(None, 'Las imágenes cambiaron. Recarga este editor para continuar.')
+            except (StorageException, ImproperlyConfigured, httpx.HTTPError, OSError):
+                logger.exception('Error al subir imágenes del carrusel "%s".', seccion)
+                _limpiar_subidas_fallidas([fotos], existentes, pks_fotos)
+                form.add_error(
+                    None,
+                    'No se pudieron guardar las imágenes del carrusel en Supabase Storage. '
+                    'Verifica la configuración de SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY e inténtalo nuevamente.',
+                )
 
     return render(request, 'edicion/editar.html', {
         'titulo': f'Carrusel de {carrusel.get_seccion_display()}',

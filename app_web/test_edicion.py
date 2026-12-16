@@ -1,6 +1,7 @@
 from io import BytesIO
 from pathlib import Path
 import tempfile
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -8,6 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
+from storage3.exceptions import StorageException
 
 from .models import (
     AdministradorSitio, CarruselSeccion, CorreoCuenta, DatosEmpresa, EntradaCatalogo,
@@ -492,3 +494,21 @@ class EdicionTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['nuevoadmin@empresa.cl'])
         self.assertEqual(mail.outbox[0].reply_to, [self.normal.email])
+
+    def test_maneja_error_de_storage_al_agregar_equipo_sin_error_500(self):
+        self.client.force_login(self.admin)
+        ruta = reverse('agregar_catalogo', args=['equipo'])
+        datos = self.datos_catalogo(2)
+        datos['titulo'] = 'Equipo con fallo de almacenamiento'
+        with patch(
+            'django.core.files.storage.FileSystemStorage._save',
+            side_effect=['catalogo/primera.webp', StorageException('Bucket error')],
+        ), patch('django.core.files.storage.FileSystemStorage.delete') as mock_delete, patch(
+            'app_web.vistas_edicion.logger.exception',
+        ):
+            respuesta = self.client.post(ruta, datos)
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'No se pudieron guardar las imágenes en Supabase Storage.')
+        self.assertFalse(EntradaCatalogo.objects.filter(titulo='Equipo con fallo de almacenamiento').exists())
+        mock_delete.assert_called_once_with('catalogo/primera.webp')

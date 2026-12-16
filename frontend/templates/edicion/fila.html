@@ -2,7 +2,7 @@
     <legend>{{ etiqueta }}</legend>
     <span hidden>{{ fila.DELETE }}</span>
     {{ fila.non_field_errors }}
-    {% if fila.instance.ancho and fila.instance.archivo %}
+    {% if fila.instance.pk and fila.instance.ancho and fila.instance.archivo %}
         <img class="editor__miniatura" src="{{ fila.instance.url_imagen }}"
             alt="{% if ruta_foto %}{{ fila.instance.texto_alternativo }}{% else %}{{ fila.instance.titulo }}{% endif %}"
             loading="lazy">

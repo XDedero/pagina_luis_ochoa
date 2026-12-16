@@ -1,13 +1,15 @@
 import mimetypes
 from pathlib import PurePosixPath
 
+import httpx
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, SuspiciousFileOperation
 from django.core.files.base import ContentFile
 from django.core.files.storage import Storage
 from django.utils.deconstruct import deconstructible
 from storage3.exceptions import StorageException
 from supabase import create_client
+from supabase.lib.client_options import SyncClientOptions
 
 
 @deconstructible
@@ -31,8 +33,17 @@ class SupabaseStorage(Storage):
                 raise ImproperlyConfigured(
                     'Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY para usar Supabase Storage.'
                 )
-            self._cliente = create_client(self.supabase_url, self.supabase_key)
+            opciones = SyncClientOptions(storage_client_timeout=30)
+            self._cliente = create_client(self.supabase_url, self.supabase_key, options=opciones)
         return self._cliente
+
+    def _ejecutar(self, accion):
+        try:
+            return accion()
+        except (httpx.HTTPError, OSError):
+            self._cliente = None
+            self._bucket_verificado = False
+            return accion()
 
     def _bucket(self):
         return self._obtener_cliente().storage.from_(self.bucket_name)
@@ -40,45 +51,58 @@ class SupabaseStorage(Storage):
     def asegurar_bucket(self):
         if self._bucket_verificado:
             return
-        cliente = self._obtener_cliente()
-        try:
-            cliente.storage.get_bucket(self.bucket_name)
-        except StorageException:
-            cliente.storage.create_bucket(
-                self.bucket_name,
-                name=self.bucket_name,
-                options={
-                    'public': True,
-                    'allowed_mime_types': ['image/webp', 'image/avif', 'image/png', 'image/jpeg'],
-                },
-            )
+
+        def _verificar():
+            cliente = self._obtener_cliente()
+            try:
+                cliente.storage.get_bucket(self.bucket_name)
+            except StorageException:
+                try:
+                    cliente.storage.create_bucket(
+                        self.bucket_name,
+                        name=self.bucket_name,
+                        options={
+                            'public': True,
+                            'allowed_mime_types': ['image/webp', 'image/avif', 'image/png', 'image/jpeg'],
+                        },
+                    )
+                except StorageException as error:
+                    if 'already exists' not in str(error).lower() and getattr(error, 'status', None) != 409:
+                        raise
+
+        self._ejecutar(_verificar)
         self._bucket_verificado = True
 
     def get_available_name(self, name, max_length=None):
         ruta = self._normalizar_ruta(name)
-        disponible = super().get_available_name(ruta, max_length=max_length)
-        return self._normalizar_ruta(disponible)
+        if max_length and len(ruta) > max_length:
+            raise SuspiciousFileOperation(
+                f'El nombre de archivo "{ruta}" excede el largo máximo permitido ({max_length}).'
+            )
+        return ruta
 
     def _save(self, name, content):
         self.asegurar_bucket()
         ruta = self._normalizar_ruta(name)
         content.seek(0)
         datos = content.read()
-        content_type = mimetypes.guess_type(ruta)[0] or 'image/webp'
-        self._bucket().upload(
-            ruta,
-            datos,
-            file_options={
-                'content-type': content_type,
-                'cache-control': '31536000',
-                'upsert': 'true',
-            },
+        content_type = 'image/webp' if ruta.endswith('.webp') else (mimetypes.guess_type(ruta)[0] or 'image/webp')
+        self._ejecutar(
+            lambda: self._bucket().upload(
+                ruta,
+                datos,
+                file_options={
+                    'content-type': content_type,
+                    'cache-control': '31536000',
+                    'upsert': 'true',
+                },
+            )
         )
         return ruta
 
     def _open(self, name, mode='rb'):
         ruta = self._normalizar_ruta(name)
-        datos = self._bucket().download(ruta)
+        datos = self._ejecutar(lambda: self._bucket().download(ruta))
         return ContentFile(datos, name=ruta)
 
     def delete(self, name):
@@ -86,19 +110,19 @@ class SupabaseStorage(Storage):
             return
         ruta = self._normalizar_ruta(name)
         try:
-            self._bucket().remove([ruta])
-        except StorageException:
+            self._ejecutar(lambda: self._bucket().remove([ruta]))
+        except (StorageException, httpx.HTTPError, OSError):
             pass
 
     def exists(self, name):
         if not name:
             return False
         ruta = self._normalizar_ruta(name)
-        return bool(self._bucket().exists(ruta))
+        return bool(self._ejecutar(lambda: self._bucket().exists(ruta)))
 
     def size(self, name):
         ruta = self._normalizar_ruta(name)
-        info = self._bucket().info(ruta)
+        info = self._ejecutar(lambda: self._bucket().info(ruta))
         if isinstance(info, dict):
             return int(info.get('size') or info.get('metadata', {}).get('size') or 0)
         return 0

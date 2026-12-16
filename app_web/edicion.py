@@ -56,7 +56,7 @@ class ImagenCatalogoField(forms.ImageField):
             raise ValidationError('La imagen debe tener como máximo 30 megapíxeles.')
         try:
             webp_bytes, ancho_final, alto_final = optimizar_imagen_webp(imagen)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
             raise ValidationError('No se pudo leer la imagen. Elige otro archivo.') from error
         archivo_optimizado = ContentFile(webp_bytes, name=f'{uuid4().hex}.webp')
         return archivo_optimizado, ancho_final, alto_final

@@ -1,6 +1,7 @@
 import smtplib
 from unittest.mock import MagicMock, patch
 
+import httpx
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.files.base import ContentFile
@@ -416,6 +417,33 @@ class SupabaseStorageTests(TestCase):
 
         almacen.delete(r'catalogo\foto.webp')
         bucket_mock.remove.assert_called_once_with(['catalogo/foto.webp'])
+
+        # get_available_name normaliza la ruta sin consultar exists y respeta max_length
+        bucket_mock.exists.reset_mock()
+        self.assertEqual(almacen.get_available_name(r'catalogo\nuevo.webp', max_length=300), 'catalogo/nuevo.webp')
+        bucket_mock.exists.assert_not_called()
+
+    @patch('app_web.almacenamiento.create_client')
+    def test_reintenta_ante_conexion_inactiva_en_storage(self, mock_create_client):
+        cliente_caido = MagicMock()
+        bucket_caido = MagicMock()
+        cliente_caido.storage.from_.return_value = bucket_caido
+        bucket_caido.upload.side_effect = httpx.RemoteProtocolError('Server disconnected')
+
+        cliente_nuevo = MagicMock()
+        bucket_nuevo = MagicMock()
+        cliente_nuevo.storage.from_.return_value = bucket_nuevo
+        mock_create_client.side_effect = [cliente_caido, cliente_nuevo]
+
+        almacen = SupabaseStorage(
+            supabase_url='https://proyecto.supabase.co',
+            supabase_key='service-role-key',
+            bucket_name='imagenes',
+        )
+        ruta = almacen._save('catalogo/reintento.webp', ContentFile(b'WEBPBYTES'))
+        self.assertEqual(ruta, 'catalogo/reintento.webp')
+        self.assertEqual(mock_create_client.call_count, 2)
+        bucket_nuevo.upload.assert_called_once()
 
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
