@@ -370,8 +370,14 @@ main section[id] {
     font-weight: 700;
 }
 
+.servicio:has(.ficha:hover) {
+    position: relative;
+    z-index: 4;
+}
+
 .ficha {
     position: relative;
+    z-index: 0;
     transition: background 180ms ease, border-color 180ms ease, color 180ms ease,
         box-shadow 180ms ease, transform 180ms ease;
 }
@@ -430,19 +436,19 @@ main section[id] {
 }
 
 .ficha:hover {
-    z-index: 2;
+    z-index: 5;
     --texto: var(--acento-titulo, var(--ambar, #f59e0b));
     --ficha-enfasis: var(--acento-titulo, var(--ambar, #f59e0b));
-    --borde: rgb(var(--acento-rgb, 245 158 11) / 72%);
+    --borde: var(--acento-titulo, var(--ambar, #f59e0b));
 
-    border-color: rgb(var(--acento-rgb, 245 158 11) / 72%);
+    border-color: var(--acento-titulo, var(--ambar, #f59e0b));
     background: var(--ficha-hover-fondo, #1a2338);
     color: var(--acento-titulo, var(--ambar, #f59e0b));
     box-shadow:
-        0 16px 32px rgb(0 0 0 / 45%),
-        0 0 18px rgb(var(--acento-rgb, 245 158 11) / 22%),
-        0 0 0 1px rgb(var(--acento-rgb, 245 158 11) / 28%);
-    transform: translateY(-4px) scale(1.02);
+        0 22px 44px rgb(0 0 0 / 60%),
+        0 0 26px rgb(var(--acento-rgb, 245 158 11) / 30%),
+        0 0 0 1px rgb(var(--acento-rgb, 245 158 11) / 50%);
+    transform: translateY(-6px) scale(1.05);
 }
 
 .ficha:hover :is(h3, h4, p, .proyecto__cliente) {
@@ -1016,8 +1022,11 @@ html.galeria-abierta {
         transition: none;
     }
 
-    .boton:is(:hover, :active),
-    .ficha:hover {
+    .boton:is(:hover, :active) {
         transform: none;
+    }
+
+    .ficha:hover {
+        transform: scale(1.05);
     }
 }
