@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=11">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=12">
 <link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=8">
 <link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=9">
 <script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
@@ -58,7 +58,7 @@
                 </div>
                 {% if empresa.servicios_intro %}<p>{{ empresa.servicios_intro|linebreaksbr }}</p>{% endif %}
             </div>
-            <div class="servicios{% if servicios|length >= 3 %} catalogo--tres-columnas{% endif %}">
+            <div class="servicios{% if servicios|length >= 4 %} catalogo--cuatro-columnas{% elif servicios|length == 3 %} catalogo--tres-columnas{% elif servicios|length == 1 %} catalogo--una-columna{% endif %}">
                 {% for servicio in servicios %}
                 <article class="servicio">
                     <div class="servicio__cabecera">
@@ -117,7 +117,7 @@
                 </div>
                 {% if empresa.equipos_intro %}<p>{{ empresa.equipos_intro|linebreaksbr }}</p>{% endif %}
             </div>
-            <div class="servicios{% if equipos|length >= 3 %} catalogo--tres-columnas{% endif %}">
+            <div class="servicios{% if equipos|length >= 4 %} catalogo--cuatro-columnas{% elif equipos|length == 3 %} catalogo--tres-columnas{% elif equipos|length == 1 %} catalogo--una-columna{% endif %}">
                 {% for equipo in equipos %}
                 <article class="servicio">
                     <div class="servicio__cabecera">
@@ -176,7 +176,7 @@
                 </div>
                 {% if empresa.proyectos_intro %}<p>{{ empresa.proyectos_intro|linebreaksbr }}</p>{% endif %}
             </div>
-            <div class="proyectos{% if proyectos|length >= 3 %} catalogo--tres-columnas{% endif %}">
+            <div class="proyectos{% if proyectos|length >= 4 %} catalogo--cuatro-columnas{% elif proyectos|length == 3 %} catalogo--tres-columnas{% elif proyectos|length == 1 %} catalogo--una-columna{% endif %}">
                 {% for proyecto in proyectos %}
                 <article class="ficha proyecto">
                     <p class="rotulo">{{ proyecto.sector }}{% if proyecto.fotos_originales %} · Caso ilustrativo{% endif %}</p>

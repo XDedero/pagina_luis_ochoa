@@ -12,8 +12,8 @@ from PIL import Image
 from storage3.exceptions import StorageException
 
 from .models import (
-    AdministradorSitio, CarruselSeccion, CorreoCuenta, DatosEmpresa, EntradaCatalogo,
-    obtener_correo_solicitudes_admin,
+    AdministradorSitio, CarruselSeccion, CorreoCuenta, DatosEmpresa, DetalleCatalogo,
+    EntradaCatalogo, obtener_correo_solicitudes_admin,
 )
 from .paletas import PALETAS_SITIO, PALETA_POR_DEFECTO
 
@@ -512,3 +512,44 @@ class EdicionTests(TestCase):
         self.assertContains(respuesta, 'No se pudieron guardar las imágenes en Supabase Storage (StorageException: Bucket error).')
         self.assertFalse(EntradaCatalogo.objects.filter(titulo='Equipo con fallo de almacenamiento').exists())
         mock_delete.assert_called_once_with('catalogo/primera.webp')
+
+    def test_agrupa_catalogo_por_cantidad_de_caracteristicas_y_clases_de_columnas(self):
+        EntradaCatalogo.objects.create(tipo=EntradaCatalogo.Tipo.SERVICIO, titulo='Informática')
+        EntradaCatalogo.objects.filter(tipo=EntradaCatalogo.Tipo.EQUIPO).delete()
+        datos_grupos = [
+            ('Equipo grupo uno A', 1),
+            ('Equipo grupo tres A', 3),
+            ('Equipo grupo dos A', 2),
+            ('Equipo grupo tres B', 3),
+            ('Equipo grupo dos B', 2),
+        ]
+        for titulo, cantidad in datos_grupos:
+            entrada = EntradaCatalogo.objects.create(tipo=EntradaCatalogo.Tipo.EQUIPO, titulo=titulo)
+            for indice in range(cantidad):
+                DetalleCatalogo.objects.create(
+                    entrada=entrada,
+                    titulo=f'{titulo} det {indice}',
+                    descripcion='Detalle técnico.',
+                )
+
+        respuesta = self.client.get(reverse('inicio'))
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.content.decode('utf-8')
+        self.assertIn('class="servicios catalogo--cuatro-columnas"', html)
+        self.assertIn('class="servicios catalogo--tres-columnas"', html)
+        self.assertIn('class="proyectos catalogo--cuatro-columnas"', html)
+
+        posiciones = [html.index(titulo) for titulo in (
+            'Equipo grupo tres A',
+            'Equipo grupo tres B',
+            'Equipo grupo dos A',
+            'Equipo grupo dos B',
+            'Equipo grupo uno A',
+        )]
+        self.assertEqual(posiciones, sorted(posiciones))
+
+        EntradaCatalogo.objects.filter(tipo=EntradaCatalogo.Tipo.EQUIPO).exclude(
+            titulo='Equipo grupo uno A',
+        ).delete()
+        html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
+        self.assertIn('class="servicios catalogo--una-columna"', html_uno)

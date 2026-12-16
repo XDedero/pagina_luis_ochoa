@@ -124,15 +124,22 @@ def pagina(request):
     detalles = DetalleCatalogo.objects.prefetch_related(
         Prefetch('fotos', queryset=FotoCatalogo.objects.all()),
     )
-    catalogo = EntradaCatalogo.objects.prefetch_related(Prefetch('detalles', queryset=detalles))
+    catalogo = list(EntradaCatalogo.objects.prefetch_related(Prefetch('detalles', queryset=detalles)))
     empresa = DatosEmpresa.objects.prefetch_related('campos').get(pk=1)
     carruseles = CarruselSeccion.objects.prefetch_related(
         Prefetch('fotos', queryset=FotoCarrusel.objects.all()),
     )
+
+    def _agrupar_por_cantidad(tipo):
+        return sorted(
+            (entrada for entrada in catalogo if entrada.tipo == tipo),
+            key=lambda entrada: (-len(entrada.detalles.all()), entrada.pk),
+        )
+
     return render(request, 'pagina_principal.html', {
-        'servicios': [entrada for entrada in catalogo if entrada.tipo == EntradaCatalogo.Tipo.SERVICIO],
-        'equipos': [entrada for entrada in catalogo if entrada.tipo == EntradaCatalogo.Tipo.EQUIPO],
-        'proyectos': [entrada for entrada in catalogo if entrada.tipo == EntradaCatalogo.Tipo.PROYECTO],
+        'servicios': _agrupar_por_cantidad(EntradaCatalogo.Tipo.SERVICIO),
+        'equipos': _agrupar_por_cantidad(EntradaCatalogo.Tipo.EQUIPO),
+        'proyectos': _agrupar_por_cantidad(EntradaCatalogo.Tipo.PROYECTO),
         'empresa': empresa,
         'carruseles': {carrusel.seccion.replace('-', '_'): carrusel for carrusel in carruseles},
         'form': form,
