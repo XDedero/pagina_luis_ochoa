@@ -91,7 +91,7 @@
 
         {% if detalles %}
             <div class="editor__grupo" data-formset data-prefijo="{{ detalles.prefix }}" data-minimo="{{ detalles.min_num }}">
-                <h2>{% if subelemento == 'subservicio' %}Subservicios{% else %}Subproyectos{% endif %}</h2>
+                <h2>{% if subelemento == 'subservicio' %}Subservicios{% elif subelemento == 'característica' %}Características del equipo{% else %}Subproyectos{% endif %}</h2>
                 <p class="editor__ayuda">Agrega al menos dos. Cada uno necesita título, descripción y una imagen subida con título.</p>
                 {% if detalles.is_bound %}
                     <p class="editor__ayuda">Vuelve a seleccionar cualquier imagen nueva antes de guardar.</p>

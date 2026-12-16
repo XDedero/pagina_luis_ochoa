@@ -138,6 +138,7 @@ class DatosEmpresa(models.Model):
     telefono = models.CharField('Teléfono', max_length=80, blank=True)
     contacto_nota = models.CharField('Nota de contacto', max_length=240, blank=True)
     servicios_intro = models.TextField('Texto de Servicios', max_length=500, blank=True)
+    equipos_intro = models.TextField('Texto de Equipos', max_length=500, blank=True)
     proyectos_intro = models.TextField('Texto de Proyectos', max_length=500, blank=True)
     color_texto = models.CharField(
         'Color general del texto', max_length=7, blank=True,
@@ -166,6 +167,7 @@ class CampoEmpresa(models.Model):
 class EntradaCatalogo(models.Model):
     class Tipo(models.TextChoices):
         SERVICIO = 'servicio', 'Servicio'
+        EQUIPO = 'equipo', 'Equipo'
         PROYECTO = 'proyecto', 'Proyecto'
 
     tipo = models.CharField(max_length=10, choices=Tipo.choices)
@@ -209,6 +211,7 @@ class FotoCatalogo(models.Model):
 class CarruselSeccion(models.Model):
     class Seccion(models.TextChoices):
         SERVICIOS = 'servicios', 'Servicios'
+        EQUIPOS = 'equipos', 'Equipos'
         PROYECTOS = 'proyectos', 'Proyectos'
         SOBRE_NOSOTROS = 'sobre-nosotros', 'Sobre nosotros'
 

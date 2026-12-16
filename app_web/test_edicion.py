@@ -42,10 +42,13 @@ class EdicionTests(TestCase):
             reverse('buzon_mensajes'),
             reverse('configurar_datos', args=['contacto']),
             reverse('configurar_datos', args=['servicios']),
+            reverse('configurar_datos', args=['equipos']),
             reverse('configurar_datos', args=['proyectos']),
             reverse('configurar_datos', args=['apariencia']),
+            reverse('configurar_carrusel', args=['equipos']),
             reverse('configurar_carrusel', args=['proyectos']),
             reverse('gestionar_catalogo', args=['servicio']),
+            reverse('gestionar_catalogo', args=['equipo']),
             reverse('agregar_catalogo', args=['proyecto']),
         )
         for ruta in rutas:
@@ -59,9 +62,14 @@ class EdicionTests(TestCase):
 
         self.client.force_login(self.admin)
         inicio = self.client.get(reverse('inicio'))
-        self.assertContains(inicio, 'class="boton-configuracion"', count=5)
+        self.assertContains(inicio, 'class="boton-configuracion"', count=6)
         self.assertContains(inicio, reverse('configurar_cuenta'))
         self.assertContains(inicio, reverse('buzon_mensajes'))
+        html_inicio = inicio.content.decode('utf-8')
+        self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('id="equipos"'))
+        self.assertLess(html_inicio.index('id="equipos"'), html_inicio.index('id="proyectos"'))
+        self.assertContains(inicio, 'Analizador de calidad eléctrica')
+        self.assertContains(inicio, '3 características')
         self.assertEqual(self.client.get(rutas[-1]).status_code, 200)
         cliente_csrf = Client(enforce_csrf_checks=True)
         cliente_csrf.force_login(self.admin)
@@ -97,10 +105,14 @@ class EdicionTests(TestCase):
 
     def test_publica_catalogos_con_fotos_webp_optimizadas_para_visitantes(self):
         self.client.force_login(self.admin)
-        for tipo, seccion in (('servicio', 'servicios'), ('proyecto', 'proyectos')):
+        for tipo, seccion in (('servicio', 'servicios'), ('equipo', 'equipos'), ('proyecto', 'proyectos')):
             with self.subTest(tipo=tipo):
                 ruta = reverse('agregar_catalogo', args=[tipo])
                 formulario = self.client.get(ruta)
+                if tipo == 'equipo':
+                    self.assertContains(formulario, 'Nombre del equipo')
+                    self.assertContains(formulario, 'Características del equipo')
+                    self.assertContains(formulario, 'Agregar característica')
                 for indice in range(2):
                     self.assertContains(formulario, f'name="detalles-{indice}-fotos-0-imagen"')
                 datos = self.datos_catalogo(3)
@@ -130,7 +142,7 @@ class EdicionTests(TestCase):
         cliente_csrf = Client(enforce_csrf_checks=True)
         cliente_csrf.force_login(self.admin)
 
-        for tipo, otro_tipo in (('servicio', 'proyecto'), ('proyecto', 'servicio')):
+        for tipo, otro_tipo in (('servicio', 'proyecto'), ('equipo', 'servicio'), ('proyecto', 'servicio')):
             with self.subTest(tipo=tipo):
                 datos = self.datos_catalogo(2)
                 datos['titulo'] = f'Entrada para eliminar ({tipo})'
@@ -273,6 +285,7 @@ class EdicionTests(TestCase):
         self.client.force_login(self.admin)
         for tipo, seccion, campo in (
             ('servicio', 'servicios', 'servicios_intro'),
+            ('equipo', 'equipos', 'equipos_intro'),
             ('proyecto', 'proyectos', 'proyectos_intro'),
         ):
             with self.subTest(seccion=seccion):
@@ -358,6 +371,7 @@ class EdicionTests(TestCase):
         self.client.force_login(self.admin)
         tiempos = {
             'servicios': ('3.50', 3500, '0.35', 350),
+            'equipos': ('4', 4000, '0.45', 450),
             'proyectos': ('5', 5000, '0.70', 700),
             'sobre-nosotros': ('1.25', 1250, '0.20', 200),
         }

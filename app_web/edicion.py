@@ -23,6 +23,13 @@ class ServicioForm(forms.ModelForm):
         labels = {'titulo': 'Nombre del servicio'}
 
 
+class EquipoForm(forms.ModelForm):
+    class Meta:
+        model = EntradaCatalogo
+        fields = ['titulo']
+        labels = {'titulo': 'Nombre del equipo'}
+
+
 class ProyectoForm(forms.ModelForm):
     class Meta:
         model = EntradaCatalogo
@@ -160,6 +167,7 @@ class DatosEmpresaForm(forms.ModelForm):
     grupos = {
         'inicio': ['portada_rotulo', 'portada_titulo', 'portada_descripcion'],
         'servicios': ['servicios_intro'],
+        'equipos': ['equipos_intro'],
         'proyectos': ['proyectos_intro'],
         'sobre-nosotros': ['descripcion'],
         'contacto': ['contacto_descripcion', 'correo', 'telefono', 'contacto_nota'],
@@ -171,19 +179,21 @@ class DatosEmpresaForm(forms.ModelForm):
         fields = [
             'portada_rotulo', 'portada_titulo', 'portada_descripcion', 'descripcion',
             'contacto_descripcion', 'correo', 'telefono', 'contacto_nota',
-            'servicios_intro', 'proyectos_intro', 'color_texto',
+            'servicios_intro', 'equipos_intro', 'proyectos_intro', 'color_texto',
         ]
         widgets = {
             'portada_descripcion': forms.Textarea(attrs={'rows': 4}),
             'descripcion': forms.Textarea(attrs={'rows': 8}),
             'contacto_descripcion': forms.Textarea(attrs={'rows': 3}),
             'servicios_intro': forms.Textarea(attrs={'rows': 3}),
+            'equipos_intro': forms.Textarea(attrs={'rows': 3}),
             'proyectos_intro': forms.Textarea(attrs={'rows': 3}),
             'color_texto': forms.TextInput(attrs={'type': 'color'}),
         }
         help_texts = {
             'descripcion': 'Separa los párrafos con una línea en blanco.',
             'servicios_intro': 'Déjalo en blanco para ocultar el texto.',
+            'equipos_intro': 'Déjalo en blanco para ocultar el texto.',
             'proyectos_intro': 'Déjalo en blanco para ocultar el texto.',
             'color_texto': 'Define el color que verán los visitantes que usen los colores del sitio.',
         }

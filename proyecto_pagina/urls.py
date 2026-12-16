@@ -19,6 +19,7 @@ from app_web.vistas_edicion import (
 urlpatterns = [
     path('', pagina, name='inicio'),
     path('servicios/', seccion, {'ancla': 'servicios'}, name='servicios'),
+    path('equipos/', seccion, {'ancla': 'equipos'}, name='equipos'),
     path('proyectos/', seccion, {'ancla': 'proyectos'}, name='proyectos'),
     path('sobre-nosotros/', seccion, {'ancla': 'sobre-nosotros'}, name='sobre_nosotros'),
     path('contacto/', seccion, {'ancla': 'contacto'}, name='contacto'),

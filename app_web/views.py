@@ -131,6 +131,7 @@ def pagina(request):
     )
     return render(request, 'pagina_principal.html', {
         'servicios': [entrada for entrada in catalogo if entrada.tipo == EntradaCatalogo.Tipo.SERVICIO],
+        'equipos': [entrada for entrada in catalogo if entrada.tipo == EntradaCatalogo.Tipo.EQUIPO],
         'proyectos': [entrada for entrada in catalogo if entrada.tipo == EntradaCatalogo.Tipo.PROYECTO],
         'empresa': empresa,
         'carruseles': {carrusel.seccion.replace('-', '_'): carrusel for carrusel in carruseles},

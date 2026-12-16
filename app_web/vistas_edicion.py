@@ -19,8 +19,8 @@ from django.views.decorators.http import require_http_methods, require_safe
 from .correo import enviar_correo_sistema
 from .edicion import (
     CamposEmpresaFormSet, CarruselSeccionForm, ConfigurarCuentaForm, CorreoSolicitudesAdminForm,
-    DatosEmpresaForm, DetallesFormSet, FotosCarruselFormSet, PaletaSitioForm, ProyectoForm,
-    RespuestaSolicitudForm, ServicioForm, obtener_fotos_formset,
+    DatosEmpresaForm, DetallesFormSet, EquipoForm, FotosCarruselFormSet, PaletaSitioForm,
+    ProyectoForm, RespuestaSolicitudForm, ServicioForm, obtener_fotos_formset,
 )
 from .models import (
     CarruselSeccion, DatosEmpresa, EntradaCatalogo, FotoCarrusel, RespuestaSolicitud,
@@ -32,11 +32,13 @@ from .permisos import solo_administrador
 
 CATALOGOS = {
     EntradaCatalogo.Tipo.SERVICIO: (ServicioForm, 'Servicios', 'servicios', 'subservicio'),
+    EntradaCatalogo.Tipo.EQUIPO: (EquipoForm, 'Equipos', 'equipos', 'característica'),
     EntradaCatalogo.Tipo.PROYECTO: (ProyectoForm, 'Proyectos', 'proyectos', 'subproyecto'),
 }
 SECCIONES = {
-    'inicio': 'Portada', 'servicios': 'texto de Servicios', 'proyectos': 'texto de Proyectos',
-    'sobre-nosotros': 'Sobre nosotros', 'contacto': 'Contacto', 'apariencia': 'color del texto',
+    'inicio': 'Portada', 'servicios': 'texto de Servicios', 'equipos': 'texto de Equipos',
+    'proyectos': 'texto de Proyectos', 'sobre-nosotros': 'Sobre nosotros', 'contacto': 'Contacto',
+    'apariencia': 'color del texto',
 }
 
 

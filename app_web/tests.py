@@ -168,7 +168,7 @@ class SolicitudServicioTests(TestCase):
         self.assertEqual(SolicitudServicio.objects.get().whatsapp_numero, '')
 
     def test_las_rutas_anteriores_abren_la_seccion_correspondiente(self):
-        secciones = {'servicios': 'servicios', 'proyectos': 'proyectos',
+        secciones = {'servicios': 'servicios', 'equipos': 'equipos', 'proyectos': 'proyectos',
                      'sobre_nosotros': 'sobre-nosotros', 'contacto': 'contacto'}
         for ruta, seccion in secciones.items():
             with self.subTest(ruta=ruta):
