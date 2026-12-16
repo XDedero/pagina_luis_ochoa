@@ -553,3 +553,11 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
+        self.assertIn('portada.css?v=13', html_uno)
+
+        css_portada = (
+            Path(__file__).resolve().parent.parent / 'frontend' / 'static' / 'css' / 'portada.css'
+        ).read_text(encoding='utf-8')
+        self.assertNotIn('.ficha:focus-within', css_portada)
+        self.assertIn('.ficha:hover :is(h3, h4, p, .proyecto__cliente)', css_portada)
+        self.assertIn('transform: translateY(-4px) scale(1.02);', css_portada)

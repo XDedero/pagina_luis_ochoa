@@ -328,6 +328,7 @@ main section[id] {
 .servicio__lista p,
 .proyecto > p {
     margin: 0;
+    color: var(--tinta, #ffffff);
     font-size: 0.84375rem;
     line-height: 1.44;
 }
@@ -349,7 +350,7 @@ main section[id] {
     border: 1px solid var(--subtarjeta-borde, var(--borde, #1e2738));
     border-radius: 999px;
     background: var(--insignia-fondo, var(--superficie-elevada, #151c2c));
-    color: var(--acento-titulo, var(--ambar, #f59e0b));
+    color: var(--tinta, #ffffff);
     font-size: 0.75rem;
 }
 
@@ -364,7 +365,7 @@ main section[id] {
 .proyecto .proyecto__cliente {
     display: block;
     margin: 0 0 0.75rem;
-    color: var(--ficha-enfasis, var(--acento-titulo, var(--ambar)));
+    color: var(--tinta, #ffffff);
     font-size: 0.925rem;
     font-weight: 700;
 }
@@ -373,6 +374,10 @@ main section[id] {
     position: relative;
     transition: background 180ms ease, border-color 180ms ease, color 180ms ease,
         box-shadow 180ms ease, transform 180ms ease;
+}
+
+.ficha :is(h3, h4, p, .proyecto__cliente) {
+    transition: color 180ms ease, text-shadow 180ms ease;
 }
 
 .ficha__boton {
@@ -424,29 +429,33 @@ main section[id] {
     font-size: 1rem;
 }
 
-.ficha:hover,
-.ficha:focus-within {
-    --texto: var(--ficha-hover-texto, #cbd5e1);
-    --ficha-enfasis: var(--ficha-hover-enfasis, #fbbf24);
-    --borde: var(--ficha-hover-borde, rgb(245 158 11 / 55%));
+.ficha:hover {
+    z-index: 2;
+    --texto: var(--acento-titulo, var(--ambar, #f59e0b));
+    --ficha-enfasis: var(--acento-titulo, var(--ambar, #f59e0b));
+    --borde: rgb(var(--acento-rgb, 245 158 11) / 72%);
 
-    border-color: var(--ficha-hover-borde, rgb(245 158 11 / 55%));
+    border-color: rgb(var(--acento-rgb, 245 158 11) / 72%);
     background: var(--ficha-hover-fondo, #1a2338);
-    color: var(--ficha-hover-tinta, #ffffff);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 28%), 0 0 0 1px rgb(var(--acento-rgb, 245 158 11) / 18%);
-    transform: translateY(-2px);
+    color: var(--acento-titulo, var(--ambar, #f59e0b));
+    box-shadow:
+        0 16px 32px rgb(0 0 0 / 45%),
+        0 0 18px rgb(var(--acento-rgb, 245 158 11) / 22%),
+        0 0 0 1px rgb(var(--acento-rgb, 245 158 11) / 28%);
+    transform: translateY(-4px) scale(1.02);
 }
 
-.ficha:is(:hover, :focus-within) :is(h3, h4) {
-    color: var(--ficha-hover-tinta, #ffffff);
+.ficha:hover :is(h3, h4, p, .proyecto__cliente) {
+    color: var(--acento-titulo, var(--ambar, #f59e0b));
+    text-shadow: 0 0 12px rgb(var(--acento-rgb, 245 158 11) / 28%);
 }
 
-.ficha:is(:hover, :focus-within) p {
-    color: var(--ficha-hover-texto, #cbd5e1);
+.ficha:hover .rotulo {
+    border-color: rgb(var(--acento-rgb, 245 158 11) / 48%);
 }
 
-.ficha:is(:hover, :focus-within) .ficha__flecha {
-    color: var(--ficha-hover-enfasis, var(--ambar-hover));
+.ficha:hover .ficha__flecha {
+    color: var(--acento-titulo, var(--ambar, #f59e0b));
     transform: translate(2px, -2px);
 }
 
@@ -1002,12 +1011,13 @@ html.galeria-abierta {
 
     .boton,
     .ficha,
+    .ficha :is(h3, h4, p, .proyecto__cliente),
     .ficha__flecha {
         transition: none;
     }
 
     .boton:is(:hover, :active),
-    .ficha:is(:hover, :focus-within) {
+    .ficha:hover {
         transform: none;
     }
 }
