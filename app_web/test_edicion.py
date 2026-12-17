@@ -553,17 +553,23 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=15', html_uno)
+        self.assertIn('portada.css?v=16', html_uno)
+        self.assertIn('nav.css?v=15', html_uno)
         self.assertIn('navegacion.js?v=2', html_uno)
         self.assertIn('galeria.js?v=3', html_uno)
 
         raiz = Path(__file__).resolve().parent.parent
+        css_nav = (raiz / 'frontend' / 'static' / 'css' / 'nav.css').read_text(encoding='utf-8')
+        self.assertIn('max-width: 75rem;', css_nav)
+
         css_portada = (raiz / 'frontend' / 'static' / 'css' / 'portada.css').read_text(encoding='utf-8')
         self.assertNotIn('.ficha:focus-within', css_portada)
         self.assertIn('.ficha:hover :is(h3, h4, p, .proyecto__cliente)', css_portada)
         self.assertIn('transform: translateY(-6px) scale(1.05);', css_portada)
-        self.assertIn('@media (min-width: 44rem) and (min-aspect-ratio: 3/2)', css_portada)
+        self.assertNotIn('min-aspect-ratio: 3/2', css_portada)
         self.assertIn('object-position: center center;', css_portada)
+        self.assertIn('width: calc(100% - 1rem);', css_portada)
+        self.assertNotIn('contain: size;', css_portada)
 
         js_navegacion = (raiz / 'frontend' / 'static' / 'js' / 'navegacion.js').read_text(encoding='utf-8')
         self.assertIn('obtenerDestinoCentrado', js_navegacion)

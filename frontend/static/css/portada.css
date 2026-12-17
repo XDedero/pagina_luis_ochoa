@@ -46,12 +46,6 @@ main section[id] {
     height: 100%;
 }
 
-.hero__fondo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .hero__imagen {
     display: block;
     width: 100%;
@@ -72,6 +66,7 @@ main section[id] {
 }
 
 .hero__contenido {
+    width: min(72rem, calc(100% - 3rem));
     padding-block: clamp(3rem, 6vw, 5rem);
 }
 
@@ -861,6 +856,7 @@ html.galeria-abierta {
 }
 
 .galeria__foto {
+    box-sizing: border-box;
     margin: 0;
     overflow: hidden;
     border: 1px solid var(--subtarjeta-borde, #222c42);
@@ -872,11 +868,11 @@ html.galeria-abierta {
     position: relative;
     display: block;
     box-sizing: border-box;
-    contain: size;
+    width: calc(100% - 1rem);
     max-height: 50vh;
     max-height: 50dvh;
     aspect-ratio: 4 / 3;
-    margin: 0.5rem;
+    margin: 0.5rem auto;
     overflow: hidden;
     border: 1px dashed var(--campo-borde, #242f45);
     border-radius: 0.45rem;
@@ -896,13 +892,21 @@ html.galeria-abierta {
     position: absolute;
     inset: 0;
     display: block;
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: auto;
     object-fit: contain;
+    object-position: center center;
 }
 
 .galeria__ampliar {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    box-sizing: border-box;
     width: 100%;
     padding: 0;
     border: 0;
@@ -1028,30 +1032,6 @@ html.galeria-abierta {
     }
 }
 
-@media (min-width: 44rem) and (min-aspect-ratio: 3/2) {
-    .hero__imagen {
-        width: auto;
-        max-width: 100%;
-        height: 100%;
-        object-fit: contain;
-        object-position: center center;
-        -webkit-mask-image: linear-gradient(
-            90deg,
-            transparent 0%,
-            #000 16%,
-            #000 84%,
-            transparent 100%
-        );
-        mask-image: linear-gradient(
-            90deg,
-            transparent 0%,
-            #000 16%,
-            #000 84%,
-            transparent 100%
-        );
-    }
-}
-
 @media (min-width: 44rem) {
     main section[id] {
         scroll-margin-top: var(--altura-nav);
@@ -1084,7 +1064,8 @@ html.galeria-abierta {
 }
 
 @media not all and (min-width: 44rem) {
-    .contenedor {
+    .contenedor,
+    .hero__contenido {
         width: calc(100% - 2rem);
     }
 
