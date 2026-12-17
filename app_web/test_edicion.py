@@ -553,7 +553,7 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=16', html_uno)
+        self.assertIn('portada.css?v=17', html_uno)
         self.assertIn('nav.css?v=15', html_uno)
         self.assertIn('navegacion.js?v=2', html_uno)
         self.assertIn('galeria.js?v=3', html_uno)
