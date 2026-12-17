@@ -553,11 +553,42 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=14', html_uno)
+        self.assertIn('portada.css?v=15', html_uno)
+        self.assertIn('navegacion.js?v=2', html_uno)
+        self.assertIn('galeria.js?v=3', html_uno)
 
-        css_portada = (
-            Path(__file__).resolve().parent.parent / 'frontend' / 'static' / 'css' / 'portada.css'
-        ).read_text(encoding='utf-8')
+        raiz = Path(__file__).resolve().parent.parent
+        css_portada = (raiz / 'frontend' / 'static' / 'css' / 'portada.css').read_text(encoding='utf-8')
         self.assertNotIn('.ficha:focus-within', css_portada)
         self.assertIn('.ficha:hover :is(h3, h4, p, .proyecto__cliente)', css_portada)
         self.assertIn('transform: translateY(-6px) scale(1.05);', css_portada)
+        self.assertIn('@media (min-width: 44rem) and (min-aspect-ratio: 3/2)', css_portada)
+        self.assertIn('object-position: center center;', css_portada)
+
+        js_navegacion = (raiz / 'frontend' / 'static' / 'js' / 'navegacion.js').read_text(encoding='utf-8')
+        self.assertIn('obtenerDestinoCentrado', js_navegacion)
+
+    def test_oculta_caracteristicas_desde_la_cuarta_y_muestra_boton_desplegable_en_los_tres_catalogos(self):
+        for tipo in (
+            EntradaCatalogo.Tipo.SERVICIO,
+            EntradaCatalogo.Tipo.EQUIPO,
+            EntradaCatalogo.Tipo.PROYECTO,
+        ):
+            entrada = EntradaCatalogo.objects.create(
+                tipo=tipo,
+                titulo=f'Entrada extendida {tipo}',
+                sector='Industrial',
+                cliente='Cliente prueba',
+                descripcion='Descripción prueba.',
+            )
+            for indice in range(4):
+                DetalleCatalogo.objects.create(
+                    entrada=entrada,
+                    titulo=f'Ítem {tipo} {indice + 1}',
+                    descripcion='Detalle técnico.',
+                )
+
+        html = self.client.get(reverse('inicio')).content.decode('utf-8')
+        self.assertEqual(html.count('data-alternar-detalles data-restantes="1"'), 3)
+        self.assertEqual(html.count('data-caracteristica-extra hidden'), 3)
+        self.assertIn('Ver 1 más', html)

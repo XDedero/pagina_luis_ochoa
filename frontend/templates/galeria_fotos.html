@@ -3,13 +3,18 @@
     <h2 id="galeria-titulo">{{ titulo }}</h2>
 </header>
 {% if detalles %}
-    {% for detalle in detalles %}
-        <section class="galeria__detalle">
-            <h3>{{ detalle.titulo }}</h3>
-            <p>{{ detalle.descripcion|linebreaksbr }}</p>
-            {% include 'galeria_imagenes.html' with fotos=detalle.fotos.all only %}
-        </section>
-    {% endfor %}
+    {% with total=detalles|length %}
+        <div class="galeria__detalles" data-contenedor-detalles>
+            {% for detalle in detalles %}
+                <section class="galeria__detalle"{% if forloop.counter > 3 %} data-caracteristica-extra hidden{% endif %}>
+                    <h3>{{ detalle.titulo }}</h3>
+                    <p>{{ detalle.descripcion|linebreaksbr }}</p>
+                    {% include 'galeria_imagenes.html' with fotos=detalle.fotos.all only %}
+                </section>
+            {% endfor %}
+            {% include 'includes/boton_ver_mas.html' with total=total extra_clase='servicio__alternar--galeria' only %}
+        </div>
+    {% endwith %}
 {% else %}
     {% include 'galeria_imagenes.html' with fotos=fotos only %}
 {% endif %}

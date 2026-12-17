@@ -49,3 +49,21 @@ for (const modal of [galeriaModal, visorImagen]) {
         }
     });
 }
+
+document.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-alternar-detalles]');
+    if (!boton) return;
+
+    const contenedor = boton.closest('[data-contenedor-detalles]');
+    if (!contenedor) return;
+
+    const expandir = boton.getAttribute('aria-expanded') !== 'true';
+    for (const extra of contenedor.querySelectorAll('[data-caracteristica-extra]')) {
+        extra.hidden = !expandir;
+    }
+    boton.setAttribute('aria-expanded', String(expandir));
+    const etiqueta = boton.querySelector('[data-alternar-texto]');
+    if (etiqueta) {
+        etiqueta.textContent = expandir ? 'Ver menos' : `Ver ${boton.dataset.restantes} más`;
+    }
+});

@@ -1,0 +1,9 @@
+{% if total > 3 %}
+    {% with restantes=total|add:"-3" %}
+        <button class="servicio__alternar{% if extra_clase %} {{ extra_clase }}{% endif %}"
+            type="button" aria-expanded="false" data-alternar-detalles data-restantes="{{ restantes }}">
+            <span data-alternar-texto>Ver {{ restantes }} más</span>
+            <span class="servicio__alternar-icono" aria-hidden="true">&#9662;</span>
+        </button>
+    {% endwith %}
+{% endif %}

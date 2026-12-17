@@ -5,11 +5,11 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=14">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=15">
 <link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=8">
 <link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=9">
 <script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
-<script src="{% static 'js/galeria.js' %}?v=2" defer></script>
+<script src="{% static 'js/galeria.js' %}?v=3" defer></script>
 <script src="{% static 'js/carruseles.js' %}?v=6" defer></script>
 {% if correo_usuario_enlazado %}
     <script src="{% static 'js/solicitud-whatsapp.js' %}" defer></script>
@@ -60,7 +60,8 @@
             </div>
             <div class="servicios{% if servicios|length >= 4 %} catalogo--cuatro-columnas{% elif servicios|length == 3 %} catalogo--tres-columnas{% elif servicios|length == 1 %} catalogo--una-columna{% endif %}">
                 {% for servicio in servicios %}
-                <article class="servicio">
+                {% with total=servicio.detalles.all|length %}
+                <article class="servicio" data-contenedor-detalles>
                     <div class="servicio__cabecera">
                         <div class="servicio__titulo-grupo">
                             <span class="servicio__icono" aria-hidden="true">
@@ -76,13 +77,11 @@
                             </span>
                             <h3>{{ servicio.titulo }}</h3>
                         </div>
-                        {% with total=servicio.detalles.all|length %}
-                            <span class="servicio__contador">{{ total }} servicio{% if total != 1 %}s{% endif %}</span>
-                        {% endwith %}
+                        <span class="servicio__contador">{{ total }} servicio{% if total != 1 %}s{% endif %}</span>
                     </div>
                     <ul class="servicio__lista">
                         {% for detalle in servicio.detalles.all %}
-                            <li class="ficha servicio__item">
+                            <li class="ficha servicio__item"{% if forloop.counter > 3 %} data-caracteristica-extra hidden{% endif %}>
                                 <h4>
                                     <button class="ficha__boton" type="button" aria-haspopup="dialog" aria-controls="galeria-modal" data-galeria="galeria-servicio-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">
                                         {{ detalle.titulo }} <span class="ficha__flecha" aria-hidden="true">&nearr;</span>
@@ -95,7 +94,9 @@
                             </li>
                         {% endfor %}
                     </ul>
+                    {% include 'includes/boton_ver_mas.html' with total=total only %}
                 </article>
+                {% endwith %}
                 {% endfor %}
             </div>
         </div>
@@ -119,7 +120,8 @@
             </div>
             <div class="servicios{% if equipos|length >= 4 %} catalogo--cuatro-columnas{% elif equipos|length == 3 %} catalogo--tres-columnas{% elif equipos|length == 1 %} catalogo--una-columna{% endif %}">
                 {% for equipo in equipos %}
-                <article class="servicio">
+                {% with total=equipo.detalles.all|length %}
+                <article class="servicio" data-contenedor-detalles>
                     <div class="servicio__cabecera">
                         <div class="servicio__titulo-grupo">
                             <span class="servicio__icono" aria-hidden="true">
@@ -135,13 +137,11 @@
                             </span>
                             <h3>{{ equipo.titulo }}</h3>
                         </div>
-                        {% with total=equipo.detalles.all|length %}
-                            <span class="servicio__contador">{{ total }} característica{% if total != 1 %}s{% endif %}</span>
-                        {% endwith %}
+                        <span class="servicio__contador">{{ total }} característica{% if total != 1 %}s{% endif %}</span>
                     </div>
                     <ul class="servicio__lista">
                         {% for detalle in equipo.detalles.all %}
-                            <li class="ficha servicio__item">
+                            <li class="ficha servicio__item"{% if forloop.counter > 3 %} data-caracteristica-extra hidden{% endif %}>
                                 <h4>
                                     <button class="ficha__boton" type="button" aria-haspopup="dialog" aria-controls="galeria-modal" data-galeria="galeria-equipo-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">
                                         {{ detalle.titulo }} <span class="ficha__flecha" aria-hidden="true">&nearr;</span>
@@ -154,7 +154,9 @@
                             </li>
                         {% endfor %}
                     </ul>
+                    {% include 'includes/boton_ver_mas.html' with total=total only %}
                 </article>
+                {% endwith %}
                 {% endfor %}
             </div>
         </div>

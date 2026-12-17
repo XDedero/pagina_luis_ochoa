@@ -1,15 +1,18 @@
 const enlaces = document.querySelectorAll('.site-nav a[href*="#"]');
+const enlacesAncla = document.querySelectorAll('a[href*="#"]');
 const botonMenu = document.querySelector('[data-menu-open]');
 const dialogoMenu = document.querySelector('[data-menu-dialog]');
 const botonCerrarMenu = document.querySelector('[data-menu-close]');
+const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
+const seccionesPortada = new Set(['inicio', 'servicios', 'equipos', 'proyectos', 'sobre-nosotros', 'contacto']);
+
+function cerrarMenu() {
+    if (dialogoMenu && dialogoMenu.open) {
+        dialogoMenu.close();
+    }
+}
 
 if (botonMenu && dialogoMenu && botonCerrarMenu) {
-    function cerrarMenu() {
-        if (dialogoMenu.open) {
-            dialogoMenu.close();
-        }
-    }
-
     botonMenu.addEventListener('click', () => {
         dialogoMenu.showModal();
         botonMenu.setAttribute('aria-expanded', 'true');
@@ -37,6 +40,57 @@ if (botonMenu && dialogoMenu && botonCerrarMenu) {
     });
 }
 
+function obtenerAlturaEncabezado() {
+    const encabezado = document.querySelector('.site-header');
+    if (!encabezado || getComputedStyle(encabezado).position !== 'sticky') {
+        return 0;
+    }
+    return encabezado.getBoundingClientRect().height;
+}
+
+function obtenerDestinoCentrado(seccion) {
+    if (seccion.id === 'inicio') {
+        return 0;
+    }
+    const altoEncabezado = obtenerAlturaEncabezado();
+    const altoVisible = Math.max(1, window.innerHeight - altoEncabezado);
+    const barra = seccion.querySelector('[data-carrusel-barra]');
+    const visorAbierto = barra && barra.getAttribute('aria-expanded') === 'true';
+    const contenido = visorAbierto ? seccion : (seccion.querySelector('.contenedor') || seccion);
+    const caja = contenido.getBoundingClientRect();
+
+    let altoBloque = caja.height;
+    let topeBloque = caja.top;
+
+    if (!visorAbierto && barra) {
+        const cajaBarra = barra.getBoundingClientRect();
+        const altoConBarra = caja.bottom - cajaBarra.top;
+        if (altoConBarra <= altoVisible - 24) {
+            altoBloque = altoConBarra;
+            topeBloque = cajaBarra.top;
+        }
+    }
+
+    const margenSuperior = Math.max(16, (altoVisible - altoBloque) / 2);
+    return Math.max(0, window.scrollY + topeBloque - altoEncabezado - margenSuperior);
+}
+
+function desplazarASeccion(idSeccion, comportamiento) {
+    if (!seccionesPortada.has(idSeccion)) {
+        return false;
+    }
+    const seccion = document.getElementById(idSeccion);
+    if (!seccion) {
+        return false;
+    }
+    const behavior = comportamiento || (movimientoReducido.matches ? 'auto' : 'smooth');
+    window.scrollTo({
+        top: obtenerDestinoCentrado(seccion),
+        behavior,
+    });
+    return true;
+}
+
 function actualizarSeccionActiva() {
     const seccion = window.location.hash || '#inicio';
     for (const enlace of enlaces) {
@@ -48,5 +102,43 @@ function actualizarSeccionActiva() {
     }
 }
 
+for (const enlace of enlacesAncla) {
+    enlace.addEventListener('click', (evento) => {
+        if (enlace.pathname !== window.location.pathname || !enlace.hash) {
+            return;
+        }
+        const idSeccion = enlace.hash.slice(1);
+        if (!seccionesPortada.has(idSeccion) || !document.getElementById(idSeccion)) {
+            return;
+        }
+        evento.preventDefault();
+        cerrarMenu();
+        if (window.location.hash !== enlace.hash) {
+            window.history.pushState(null, '', enlace.hash);
+            actualizarSeccionActiva();
+        }
+        requestAnimationFrame(() => {
+            desplazarASeccion(idSeccion);
+        });
+    });
+}
+
+function centrarSeccionDeUrl() {
+    if (!window.location.hash) {
+        return;
+    }
+    const idSeccion = window.location.hash.slice(1);
+    if (seccionesPortada.has(idSeccion)) {
+        requestAnimationFrame(() => {
+            desplazarASeccion(idSeccion, 'auto');
+        });
+    }
+}
+
 actualizarSeccionActiva();
+window.addEventListener('load', centrarSeccionDeUrl);
 window.addEventListener('hashchange', actualizarSeccionActiva);
+window.addEventListener('popstate', () => {
+    actualizarSeccionActiva();
+    centrarSeccionDeUrl();
+});
