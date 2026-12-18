@@ -166,9 +166,9 @@ def obtener_fotos_formset(detalle, datos=None, archivos=None):
 class DatosEmpresaForm(forms.ModelForm):
     grupos = {
         'inicio': ['portada_rotulo', 'portada_titulo', 'portada_descripcion'],
-        'servicios': ['servicios_intro'],
+        'servicios': ['servicios_panel_titulo', 'servicios_panel_texto', 'servicios_intro'],
         'equipos': ['equipos_intro'],
-        'proyectos': ['proyectos_intro'],
+        'proyectos': ['proyectos_panel_titulo', 'proyectos_panel_texto', 'proyectos_intro'],
         'sobre-nosotros': ['descripcion'],
         'contacto': ['contacto_descripcion', 'correo', 'telefono', 'contacto_nota'],
         'apariencia': ['color_texto'],
@@ -179,22 +179,31 @@ class DatosEmpresaForm(forms.ModelForm):
         fields = [
             'portada_rotulo', 'portada_titulo', 'portada_descripcion', 'descripcion',
             'contacto_descripcion', 'correo', 'telefono', 'contacto_nota',
-            'servicios_intro', 'equipos_intro', 'proyectos_intro', 'color_texto',
+            'servicios_panel_titulo', 'servicios_panel_texto', 'servicios_intro',
+            'equipos_intro',
+            'proyectos_panel_titulo', 'proyectos_panel_texto', 'proyectos_intro',
+            'color_texto',
         ]
         widgets = {
             'portada_descripcion': forms.Textarea(attrs={'rows': 4}),
             'descripcion': forms.Textarea(attrs={'rows': 8}),
             'contacto_descripcion': forms.Textarea(attrs={'rows': 3}),
+            'servicios_panel_texto': forms.Textarea(attrs={'rows': 4}),
             'servicios_intro': forms.Textarea(attrs={'rows': 3}),
             'equipos_intro': forms.Textarea(attrs={'rows': 3}),
+            'proyectos_panel_texto': forms.Textarea(attrs={'rows': 4}),
             'proyectos_intro': forms.Textarea(attrs={'rows': 3}),
             'color_texto': forms.TextInput(attrs={'type': 'color'}),
         }
         help_texts = {
             'descripcion': 'Separa los párrafos con una línea en blanco.',
-            'servicios_intro': 'Déjalo en blanco para ocultar el texto.',
+            'servicios_panel_titulo': 'Título visible a la izquierda en Servicios junto al carrusel.',
+            'servicios_panel_texto': 'Texto principal visible a la izquierda en Servicios junto al carrusel.',
+            'servicios_intro': 'Texto opcional visible al desplegar los cuadros. Déjalo en blanco para ocultarlo.',
             'equipos_intro': 'Déjalo en blanco para ocultar el texto.',
-            'proyectos_intro': 'Déjalo en blanco para ocultar el texto.',
+            'proyectos_panel_titulo': 'Título visible a la izquierda en Proyectos junto al carrusel.',
+            'proyectos_panel_texto': 'Texto principal visible a la izquierda en Proyectos junto al carrusel.',
+            'proyectos_intro': 'Texto opcional visible al desplegar los cuadros. Déjalo en blanco para ocultarlo.',
             'color_texto': 'Define el color que verán los visitantes que usen los colores del sitio.',
         }
 

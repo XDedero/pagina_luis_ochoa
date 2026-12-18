@@ -1,0 +1,53 @@
+<div class="servicios{% if items|length >= 4 %} catalogo--cuatro-columnas{% elif items|length == 3 %} catalogo--tres-columnas{% elif items|length == 1 %} catalogo--una-columna{% endif %}">
+    {% for item in items %}
+    {% with total=item.detalles.all|length %}
+    <article class="servicio" data-contenedor-detalles>
+        <div class="servicio__cabecera">
+            <div class="servicio__titulo-grupo">
+                <span class="servicio__icono" aria-hidden="true">
+                    {% if tipo == 'equipo' %}
+                        {% if 'analiz' in item.titulo|lower or 'med' in item.titulo|lower or 'eléctr' in item.titulo|lower or 'electr' in item.titulo|lower %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+                        {% elif 'láser' in item.titulo|lower or 'laser' in item.titulo|lower or 'alinea' in item.titulo|lower %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+                        {% elif 'cámara' in item.titulo|lower or 'camara' in item.titulo|lower or 'termo' in item.titulo|lower %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></svg>
+                        {% else %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 22h10"/><path d="M12 18v4"/></svg>
+                        {% endif %}
+                    {% else %}
+                        {% if 'electr' in item.titulo|lower %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+                        {% elif 'mec' in item.titulo|lower or 'manten' in item.titulo|lower %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                        {% elif 'inform' in item.titulo|lower or 'soft' in item.titulo|lower or 'web' in item.titulo|lower %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 10-2 2 2 2"/><path d="m15 10 2 2-2 2"/></svg>
+                        {% else %}
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg>
+                        {% endif %}
+                    {% endif %}
+                </span>
+                <h3>{{ item.titulo }}</h3>
+            </div>
+            <span class="servicio__contador">{{ total }} {% if total == 1 %}{{ unidad }}{% else %}{{ unidad_plural }}{% endif %}</span>
+        </div>
+        <ul class="servicio__lista">
+            {% for detalle in item.detalles.all %}
+                <li class="ficha servicio__item"{% if forloop.counter > 3 %} data-caracteristica-extra hidden{% endif %}>
+                    <h4>
+                        <button class="ficha__boton" type="button" aria-haspopup="dialog" aria-controls="galeria-modal" data-galeria="galeria-{{ tipo }}-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">
+                            {{ detalle.titulo }} <span class="ficha__flecha" aria-hidden="true">&nearr;</span>
+                        </button>
+                    </h4>
+                    <p>{{ detalle.descripcion|linebreaksbr }}</p>
+                    <template id="galeria-{{ tipo }}-{{ forloop.parentloop.counter }}-{{ forloop.counter }}">
+                        {% include 'galeria_fotos.html' with titulo=detalle.titulo categoria=item.titulo fotos=detalle.fotos.all only %}
+                    </template>
+                </li>
+            {% endfor %}
+        </ul>
+        {% include 'includes/boton_ver_mas.html' with total=total only %}
+    </article>
+    {% endwith %}
+    {% endfor %}
+</div>

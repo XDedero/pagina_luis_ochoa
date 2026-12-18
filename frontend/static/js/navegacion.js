@@ -56,7 +56,14 @@ function obtenerDestinoCentrado(seccion) {
     const altoVisible = Math.max(1, window.innerHeight - altoEncabezado);
     const barra = seccion.querySelector('[data-carrusel-barra]');
     const visorAbierto = barra && barra.getAttribute('aria-expanded') === 'true';
-    const contenido = visorAbierto ? seccion : (seccion.querySelector('.contenedor') || seccion);
+    let contenido = seccion.querySelector('.contenedor') || seccion;
+    if (seccion.hasAttribute('data-catalogo-seccion')) {
+        contenido = visorAbierto
+            ? (seccion.querySelector('[data-catalogo-desplegable] > .contenedor') || seccion)
+            : (seccion.querySelector('.carrusel-seccion__contenido > .contenedor') || seccion);
+    } else if (visorAbierto) {
+        contenido = seccion;
+    }
     const caja = contenido.getBoundingClientRect();
 
     let altoBloque = caja.height;
@@ -82,6 +89,9 @@ function desplazarASeccion(idSeccion, comportamiento) {
     const seccion = document.getElementById(idSeccion);
     if (!seccion) {
         return false;
+    }
+    if (idSeccion === 'equipos') {
+        seccion.closest('[data-catalogo-seccion]')?.dispatchEvent(new CustomEvent('sacmin:abrir-catalogo'));
     }
     const behavior = comportamiento || (movimientoReducido.matches ? 'auto' : 'smooth');
     window.scrollTo({

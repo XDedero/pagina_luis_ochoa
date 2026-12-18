@@ -137,9 +137,39 @@ class DatosEmpresa(models.Model):
     correo = models.EmailField('Correo electrónico', blank=True)
     telefono = models.CharField('Teléfono', max_length=80, blank=True)
     contacto_nota = models.CharField('Nota de contacto', max_length=240, blank=True)
-    servicios_intro = models.TextField('Texto de Servicios', max_length=500, blank=True)
+    servicios_panel_titulo = models.CharField(
+        'Título de presentación de Servicios',
+        max_length=160,
+        blank=True,
+        default='Ingeniería, diagnóstico y equipamiento industrial',
+    )
+    servicios_panel_texto = models.TextField(
+        'Texto de presentación de Servicios',
+        max_length=1500,
+        blank=True,
+        default=(
+            'Integramos servicios eléctricos, automatización, fibra óptica, redes de datos '
+            'y equipamiento de medición certificado para respaldar la continuidad operacional de tu planta.'
+        ),
+    )
+    servicios_intro = models.TextField('Texto al desplegar Servicios', max_length=500, blank=True)
     equipos_intro = models.TextField('Texto de Equipos', max_length=500, blank=True)
-    proyectos_intro = models.TextField('Texto de Proyectos', max_length=500, blank=True)
+    proyectos_panel_titulo = models.CharField(
+        'Título de presentación de Proyectos',
+        max_length=160,
+        blank=True,
+        default='Experiencia ejecutada en planta y terreno',
+    )
+    proyectos_panel_texto = models.TextField(
+        'Texto de presentación de Proyectos',
+        max_length=1500,
+        blank=True,
+        default=(
+            'Desarrollamos modernización de tableros, automatización de procesos, montaje de equipos '
+            'y adecuaciones eléctricas industriales bajo normativa vigente.'
+        ),
+    )
+    proyectos_intro = models.TextField('Texto al desplegar Proyectos', max_length=500, blank=True)
     color_texto = models.CharField(
         'Color general del texto', max_length=7, blank=True,
         validators=[RegexValidator(r'\A#[0-9a-fA-F]{6}\Z', 'Selecciona un color válido.')],

@@ -1,60 +1,43 @@
 const duracionCortina = 2000;
 
-for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
-    const barra = seccion.querySelector('[data-carrusel-barra]');
-    const visor = seccion.querySelector('[data-carrusel-visor]');
-    if (!visor) continue;
-
-    const contenido = seccion.querySelector('[data-carrusel-contenido]');
-    const ventana = visor.querySelector('.carrusel-seccion__ventana');
+function crearDeslizadorImagenes(ventana, alCambiarAltura) {
     const fotos = [...ventana.querySelectorAll('picture')];
     const proporciones = fotos.map(foto => {
         const imagen = foto.querySelector('img');
         return Number(imagen.getAttribute('height')) / Number(imagen.getAttribute('width'));
     });
-    const intervalo = Number(visor.dataset.intervalo);
-    const duracionDeslizamiento = Number(visor.dataset.duracionTransicion);
-    let anchoSeccion = 0;
-    let alturaContenido = 0;
-    let alturaDisponible = 0;
-    let avanceCortina = 0;
-    let destinoCortina = 0;
-    let fotogramaCortina = null;
-    let rotacion;
-    let sesion = 0;
+    const contenedorCarrusel = ventana.closest('[data-intervalo]');
+    const intervalo = Number(contenedorCarrusel?.dataset.intervalo || 3500);
+    const duracionDeslizamiento = Number(contenedorCarrusel?.dataset.duracionTransicion || 140);
+    const indicadores = [...(contenedorCarrusel?.querySelectorAll('[data-carrusel-indicadores] > span') || [])];
     let visible = 0;
     let indiceSaliente = null;
     let avanceLateral = 0;
+    let rotacion = null;
+    let sesion = 0;
     let terminarDeslizamiento = null;
 
-    function alturaFoto(indice) {
-        return Math.min(alturaDisponible, anchoSeccion * proporciones[indice]);
+    function actualizarIndicadores(indice) {
+        indicadores.forEach((punto, idx) => {
+            punto.classList.toggle('es-activo', idx === indice);
+        });
     }
 
-    function ajustarAlturas() {
-        const alturaActual = alturaFoto(visible);
-        const alturaAnterior = indiceSaliente === null ? alturaActual : alturaFoto(indiceSaliente);
-        const alturaVentana = alturaAnterior + (alturaActual - alturaAnterior) * avanceLateral;
-        ventana.style.setProperty('--altura-ventana', `${alturaVentana}px`);
-
-        // El contenido conserva su altura natural aunque la fila del carrusel cambie.
-        if (avanceCortina === 0) {
-            seccion.style.removeProperty('--altura-seccion');
-        } else {
-            const alturaFila = alturaContenido + (alturaVentana - alturaContenido) * avanceCortina;
-            seccion.style.setProperty('--altura-seccion', `${alturaFila}px`);
-        }
+    function alturaFoto(indice, ancho, alturaMax) {
+        if (!fotos.length) return 0;
+        return Math.min(alturaMax, ancho * proporciones[indice]);
     }
 
-    function medirSeccion() {
-        const medidasBarra = barra.getBoundingClientRect();
-        anchoSeccion = medidasBarra.width;
-        alturaContenido = contenido.getBoundingClientRect().height;
-        alturaDisponible = Math.max(1, window.innerHeight - 2 * medidasBarra.height);
-        ajustarAlturas();
+    function alturaInterpolada(ancho, alturaMax) {
+        const alturaActual = alturaFoto(visible, ancho, alturaMax);
+        const alturaAnterior = indiceSaliente === null
+            ? alturaActual
+            : alturaFoto(indiceSaliente, ancho, alturaMax);
+        return alturaAnterior + (alturaActual - alturaAnterior) * avanceLateral;
     }
 
     function preparar(indice) {
+        if (!fotos[indice]) return Promise.resolve(false);
         const imagen = fotos[indice].querySelector('img');
         imagen.loading = 'eager';
         return imagen.decode().then(() => true, () => false);
@@ -81,7 +64,7 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
                 delete siguiente.dataset.deslizamiento;
                 ventana.style.removeProperty('--avance-lateral');
                 indiceSaliente = null;
-                ajustarAlturas();
+                alCambiarAltura?.();
                 terminarDeslizamiento = null;
                 resolve();
             };
@@ -93,7 +76,7 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
                 const proporcion = Math.min(1, transcurrido / duracionDeslizamiento);
                 avanceLateral = proporcion ** 2 * (3 - 2 * proporcion);
                 ventana.style.setProperty('--avance-lateral', avanceLateral);
-                ajustarAlturas();
+                alCambiarAltura?.();
 
                 if (proporcion < 1) fotograma = requestAnimationFrame(dibujar);
                 else terminarDeslizamiento();
@@ -104,16 +87,18 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
     }
 
     function mostrar(indice, deslizar = false) {
+        if (!fotos.length) return;
         terminarDeslizamiento?.();
         if (visible === indice) return;
 
         const indiceAnterior = visible;
         fotos[indice].hidden = false;
         visible = indice;
+        actualizarIndicadores(visible);
 
         if (deslizar) return deslizarFotos(indiceAnterior);
         fotos[indiceAnterior].hidden = true;
-        ajustarAlturas();
+        alCambiarAltura?.();
     }
 
     function programarSiguiente(siguiente, sesionActual, espera = intervalo) {
@@ -131,6 +116,45 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
             }
         }, espera);
     }
+
+    function iniciar() {
+        if (!fotos.length) return;
+        preparar(0);
+        mostrar(0);
+        actualizarIndicadores(0);
+        programarSiguiente(1 % fotos.length, ++sesion);
+    }
+
+    function reanudar() {
+        if (fotos.length < 2) return;
+        clearTimeout(rotacion);
+        programarSiguiente((visible + 1) % fotos.length, ++sesion);
+    }
+
+    function pausar() {
+        clearTimeout(rotacion);
+        sesion++;
+        terminarDeslizamiento?.();
+    }
+
+    return {
+        fotos,
+        alturaInterpolada,
+        preparar,
+        mostrar,
+        iniciar,
+        reanudar,
+        pausar,
+        get visible() {
+            return visible;
+        },
+    };
+}
+
+function conectarCortina({seccion, barra, panelDesplegable, contenido, onMedir, onFijar, onCerrar}) {
+    let avanceCortina = 0;
+    let destinoCortina = 0;
+    let fotogramaCortina = null;
 
     function abierto() {
         return barra.getAttribute('aria-expanded') === 'true';
@@ -153,8 +177,8 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
             const proporcion = Math.min(1, Math.max(0, (tiempo - inicio) / duracionCortina));
             const avance = proporcion ** 3 * (4 - 3 * proporcion);
             avanceCortina = origen + (destino - origen) * avance;
-            visor.style.setProperty('--avance-cortina', avanceCortina);
-            ajustarAlturas();
+            panelDesplegable.style.setProperty('--avance-cortina', avanceCortina);
+            onMedir(avanceCortina);
 
             if (proporcion < 1) {
                 fotogramaCortina = requestAnimationFrame(dibujar);
@@ -167,35 +191,42 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
         fotogramaCortina = requestAnimationFrame(dibujar);
     }
 
-    function desplegar() {
-        if (destinoCortina === 1) return;
-        medirSeccion();
-        if (avanceCortina === 0) {
-            preparar(0);
-            mostrar(0);
-        }
-        visor.dataset.desplegado = '';
-        moverCortina(1, fijar);
-    }
-
     function fijar() {
         barra.setAttribute('aria-expanded', 'true');
-        visor.setAttribute('aria-hidden', 'false');
+        panelDesplegable.setAttribute('aria-hidden', 'false');
         if (contenido.contains(document.activeElement)) barra.focus();
         contenido.inert = true;
-        programarSiguiente((visible + 1) % fotos.length, ++sesion);
+        onFijar?.();
+    }
+
+    function desplegar(inmediato = false) {
+        if (destinoCortina === 1 && !inmediato) return;
+        onMedir(avanceCortina);
+        panelDesplegable.dataset.desplegado = '';
+        if (inmediato) {
+            if (fotogramaCortina !== null) {
+                cancelAnimationFrame(fotogramaCortina);
+                fotogramaCortina = null;
+            }
+            destinoCortina = 1;
+            avanceCortina = 1;
+            panelDesplegable.style.setProperty('--avance-cortina', 1);
+            fijar();
+            return;
+        }
+        moverCortina(1, fijar);
     }
 
     function cerrar() {
         if (destinoCortina === 0) return;
-        clearTimeout(rotacion);
-        sesion++;
         barra.setAttribute('aria-expanded', 'false');
-        visor.setAttribute('aria-hidden', 'true');
+        panelDesplegable.setAttribute('aria-hidden', 'true');
         contenido.inert = false;
+        onCerrar?.(false);
         moverCortina(0, () => {
-            terminarDeslizamiento?.();
-            delete visor.dataset.desplegado;
+            delete panelDesplegable.dataset.desplegado;
+            onMedir(0);
+            onCerrar?.(true);
         });
     }
 
@@ -212,18 +243,171 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
     barra.addEventListener('keydown', evento => {
         if (evento.key === 'Escape') cerrar();
     });
-    window.addEventListener('resize', medirSeccion);
-    if (window.ResizeObserver) new ResizeObserver(medirSeccion).observe(contenido);
+
+    return {
+        abierto,
+        desplegar,
+        cerrar,
+        get avance() {
+            return avanceCortina;
+        },
+    };
+}
+
+for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
+    const barra = seccion.querySelector('[data-carrusel-barra]');
+    const visor = seccion.querySelector('[data-carrusel-visor]');
+    if (!visor) continue;
+
+    const contenido = seccion.querySelector('[data-carrusel-contenido]');
+    const ventana = visor.querySelector('.carrusel-seccion__ventana');
+    let anchoSeccion = 0;
+    let alturaContenido = 0;
+    let alturaDisponible = 0;
+    let cortina;
+
+    const deslizador = crearDeslizadorImagenes(ventana, () => ajustarAlturas(cortina?.avance ?? 0));
+
+    function ajustarAlturas(avanceCortina = 0) {
+        const alturaVentana = deslizador.alturaInterpolada(anchoSeccion, alturaDisponible);
+        ventana.style.setProperty('--altura-ventana', `${alturaVentana}px`);
+
+        // El contenido conserva su altura natural aunque la fila del carrusel cambie.
+        if (avanceCortina === 0) {
+            seccion.style.removeProperty('--altura-seccion');
+        } else {
+            const alturaFila = alturaContenido + (alturaVentana - alturaContenido) * avanceCortina;
+            seccion.style.setProperty('--altura-seccion', `${alturaFila}px`);
+        }
+    }
+
+    function medirSeccion(avanceCortina = cortina?.avance ?? 0) {
+        const medidasBarra = barra.getBoundingClientRect();
+        anchoSeccion = medidasBarra.width;
+        alturaContenido = contenido.getBoundingClientRect().height;
+        alturaDisponible = Math.max(1, window.innerHeight - 2 * medidasBarra.height);
+        ajustarAlturas(avanceCortina);
+    }
+
+    cortina = conectarCortina({
+        seccion,
+        barra,
+        panelDesplegable: visor,
+        contenido,
+        onMedir: avance => {
+            if (avance === 0) medirSeccion(0);
+            else ajustarAlturas(avance);
+        },
+        onFijar: () => deslizador.reanudar(),
+        onCerrar: terminado => {
+            deslizador.pausar();
+            if (!terminado && cortina.avance === 0) {
+                deslizador.preparar(0);
+                deslizador.mostrar(0);
+            }
+        },
+    });
+
+    const abrirOriginal = cortina.desplegar;
+    cortina.desplegar = (inmediato = false) => {
+        if (cortina.avance === 0) {
+            deslizador.preparar(0);
+            deslizador.mostrar(0);
+        }
+        abrirOriginal(inmediato);
+    };
+
+    window.addEventListener('resize', () => medirSeccion());
+    if (window.ResizeObserver) new ResizeObserver(() => medirSeccion()).observe(contenido);
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-            if (!abierto()) cerrar();
-            else {
-                clearTimeout(rotacion);
-                sesion++;
-                terminarDeslizamiento?.();
+            if (!cortina.abierto()) cortina.cerrar();
+            else deslizador.pausar();
+        } else if (cortina.abierto()) {
+            deslizador.reanudar();
+        }
+    });
+}
+
+for (const seccion of document.querySelectorAll('[data-catalogo-seccion]')) {
+    const barra = seccion.querySelector('[data-carrusel-barra]');
+    const catalogo = seccion.querySelector('[data-catalogo-desplegable]');
+    const contenido = seccion.querySelector('[data-carrusel-contenido]');
+    if (!barra || !catalogo || !contenido) continue;
+
+    const compacto = seccion.querySelector('[data-carrusel-compacto]');
+    const ventanaCompacta = compacto?.querySelector('.carrusel-compacto__ventana');
+    const deslizadorCompacto = ventanaCompacta ? crearDeslizadorImagenes(ventanaCompacta) : null;
+    deslizadorCompacto?.iniciar();
+
+    let alturaContenido = 0;
+    let alturaCatalogo = 0;
+
+    function medir(avance = 0) {
+        if (avance >= 1 && catalogo.hasAttribute('data-abierto')) {
+            seccion.style.removeProperty('--altura-seccion');
+            return;
+        }
+        if (avance === 0) {
+            seccion.style.removeProperty('--altura-seccion');
+            alturaContenido = contenido.getBoundingClientRect().height;
+            alturaCatalogo = catalogo.getBoundingClientRect().height;
+            return;
+        }
+        const alturaFila = alturaContenido + (alturaCatalogo - alturaContenido) * avance;
+        seccion.style.setProperty('--altura-seccion', `${alturaFila}px`);
+    }
+
+    const cortina = conectarCortina({
+        seccion,
+        barra,
+        panelDesplegable: catalogo,
+        contenido,
+        onMedir: avance => {
+            if (avance === 0) {
+                alturaContenido = contenido.getBoundingClientRect().height;
+                alturaCatalogo = catalogo.getBoundingClientRect().height;
             }
-        } else if (abierto()) {
-            programarSiguiente((visible + 1) % fotos.length, ++sesion);
+            medir(avance);
+        },
+        onFijar: () => {
+            catalogo.dataset.abierto = '';
+            seccion.classList.add('carrusel-seccion--abierta');
+            seccion.style.removeProperty('--altura-seccion');
+            deslizadorCompacto?.pausar();
+        },
+        onCerrar: terminado => {
+            if (!terminado) {
+                alturaCatalogo = catalogo.getBoundingClientRect().height;
+                alturaContenido = contenido.getBoundingClientRect().height;
+                delete catalogo.dataset.abierto;
+                seccion.classList.remove('carrusel-seccion--abierta');
+            } else {
+                seccion.style.removeProperty('--altura-seccion');
+                deslizadorCompacto?.reanudar();
+            }
+        },
+    });
+
+    seccion.addEventListener('sacmin:abrir-catalogo', () => {
+        if (!cortina.abierto()) cortina.desplegar(true);
+    });
+
+    window.addEventListener('resize', () => medir(cortina.avance));
+    if (window.ResizeObserver) {
+        const observador = new ResizeObserver(() => {
+            if (cortina.abierto()) seccion.style.removeProperty('--altura-seccion');
+            else medir(cortina.avance);
+        });
+        observador.observe(contenido);
+        observador.observe(catalogo);
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            if (!cortina.abierto()) cortina.cerrar();
+            deslizadorCompacto?.pausar();
+        } else if (!cortina.abierto()) {
+            deslizadorCompacto?.reanudar();
         }
     });
 }

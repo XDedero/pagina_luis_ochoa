@@ -1,0 +1,31 @@
+<div class="carrusel-compacto" id="carrusel-{{ clave }}"
+    {% if carrusel.fotos.all %}data-carrusel-compacto data-intervalo="{{ carrusel.intervalo_ms }}" data-duracion-transicion="{{ carrusel.transicion_ms }}"{% endif %}
+    aria-label="Imágenes destacadas de {{ etiqueta }}">
+    <div class="carrusel-compacto__ventana">
+        {% if carrusel.fotos.all %}
+            {% for foto in carrusel.fotos.all %}
+                {% if foto.ancho and foto.archivo %}
+                    <picture{% if not forloop.first %} hidden{% endif %}>
+                        <img src="{{ foto.url_imagen }}"
+                            alt="{{ foto.texto_alternativo }}" width="{{ foto.ancho }}" height="{{ foto.alto }}"
+                            loading="lazy" decoding="async">
+                    </picture>
+                {% endif %}
+            {% endfor %}
+        {% else %}
+            <div class="carrusel-compacto__vacio">
+                <span>SACMIN SpA · {{ etiqueta }}</span>
+                <p>Pasa el cursor o presiona la barra superior para ver todos los {{ etiqueta|lower }}.</p>
+            </div>
+        {% endif %}
+    </div>
+    {% if carrusel.fotos.all|length > 1 %}
+        <div class="carrusel-compacto__indicadores" aria-hidden="true" data-carrusel-indicadores>
+            {% for foto in carrusel.fotos.all %}
+                {% if foto.ancho and foto.archivo %}
+                    <span class="carrusel-compacto__punto{% if forloop.first %} es-activo{% endif %}"></span>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

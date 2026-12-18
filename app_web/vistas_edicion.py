@@ -234,7 +234,11 @@ def configurar_datos(request, seccion):
         'regreso': regreso,
         'form': form,
         'campos': campos,
-        'editar_carrusel': reverse('configurar_carrusel', args=[seccion]) if seccion == 'sobre-nosotros' else '',
+        'editar_carrusel': (
+            reverse('configurar_carrusel', args=[seccion])
+            if seccion in ('servicios', 'proyectos', 'sobre-nosotros')
+            else ''
+        ),
         'enlace_buzon': reverse('buzon_mensajes') if seccion == 'contacto' else '',
     })
 

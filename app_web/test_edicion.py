@@ -64,12 +64,16 @@ class EdicionTests(TestCase):
 
         self.client.force_login(self.admin)
         inicio = self.client.get(reverse('inicio'))
-        self.assertContains(inicio, 'class="boton-configuracion"', count=6)
+        self.assertContains(inicio, 'class="boton-configuracion"', count=10)
         self.assertContains(inicio, reverse('configurar_cuenta'))
         self.assertContains(inicio, reverse('buzon_mensajes'))
         html_inicio = inicio.content.decode('utf-8')
-        self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('id="equipos"'))
+        self.assertNotIn('id="equipos" aria-labelledby="titulo-equipos"', html_inicio)
+        self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('id="catalogo-servicios"'))
+        self.assertLess(html_inicio.index('id="catalogo-servicios"'), html_inicio.index('id="equipos"'))
         self.assertLess(html_inicio.index('id="equipos"'), html_inicio.index('id="proyectos"'))
+        self.assertIn('data-catalogo-seccion', html_inicio)
+        self.assertIn('data-catalogo-desplegable aria-hidden="true"', html_inicio)
         self.assertContains(inicio, 'Analizador de calidad eléctrica')
         self.assertContains(inicio, '3 características')
         self.assertEqual(self.client.get(rutas[-1]).status_code, 200)
@@ -284,6 +288,8 @@ class EdicionTests(TestCase):
         inicio = visitante.get(reverse('inicio'))
         self.assertNotContains(inicio, 'Apoyamos la instalación, la puesta en marcha')
         self.assertNotContains(inicio, 'Los casos marcados como ilustrativos')
+        self.assertContains(inicio, 'Ingeniería, diagnóstico y equipamiento industrial')
+        self.assertContains(inicio, 'Experiencia ejecutada en planta y terreno')
         self.client.force_login(self.admin)
         for tipo, seccion, campo in (
             ('servicio', 'servicios', 'servicios_intro'),
@@ -299,6 +305,19 @@ class EdicionTests(TestCase):
                 self.assertContains(visitante.get(reverse('inicio')), texto)
                 self.assertRedirects(self.client.post(ruta, {campo: ''}), f'/#{seccion}')
                 self.assertNotContains(visitante.get(reverse('inicio')), texto)
+
+        for seccion, campo_titulo, campo_texto in (
+            ('servicios', 'servicios_panel_titulo', 'servicios_panel_texto'),
+            ('proyectos', 'proyectos_panel_titulo', 'proyectos_panel_texto'),
+        ):
+            ruta = reverse('configurar_datos', args=[seccion])
+            self.assertRedirects(self.client.post(ruta, {
+                campo_titulo: f'Título panel {seccion}',
+                campo_texto: f'Descripción panel {seccion}',
+            }), f'/#{seccion}')
+            portada = visitante.get(reverse('inicio'))
+            self.assertContains(portada, f'Título panel {seccion}')
+            self.assertContains(portada, f'Descripción panel {seccion}')
 
     def test_solo_administrador_cambia_paleta_de_colores_visible_para_todos_los_usuarios(self):
         visitante = Client()
@@ -373,7 +392,6 @@ class EdicionTests(TestCase):
         self.client.force_login(self.admin)
         tiempos = {
             'servicios': ('3.50', 3500, '0.35', 350),
-            'equipos': ('4', 4000, '0.45', 450),
             'proyectos': ('5', 5000, '0.70', 700),
             'sobre-nosotros': ('1.25', 1250, '0.20', 200),
         }
@@ -389,6 +407,8 @@ class EdicionTests(TestCase):
                 foto = carrusel.fotos.first()
                 portada = visitante.get(reverse('inicio'))
                 self.assertContains(portada, f'id="carrusel-{seccion}"')
+                if seccion in ('servicios', 'proyectos'):
+                    self.assertContains(portada, 'data-carrusel-compacto')
                 self.assertContains(portada, f'data-intervalo="{milisegundos}"')
                 self.assertContains(portada, f'data-duracion-transicion="{transicion_ms}"')
                 self.assertContains(portada, foto.url_imagen)
@@ -553,9 +573,11 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=17', html_uno)
+        self.assertIn('portada.css?v=18', html_uno)
+        self.assertIn('carruseles.css?v=10', html_uno)
         self.assertIn('nav.css?v=15', html_uno)
-        self.assertIn('navegacion.js?v=2', html_uno)
+        self.assertIn('navegacion.js?v=3', html_uno)
+        self.assertIn('carruseles.js?v=7', html_uno)
         self.assertIn('galeria.js?v=3', html_uno)
 
         raiz = Path(__file__).resolve().parent.parent
