@@ -91,7 +91,9 @@ function desplazarASeccion(idSeccion, comportamiento) {
         return false;
     }
     if (idSeccion === 'equipos') {
-        seccion.closest('[data-catalogo-seccion]')?.dispatchEvent(new CustomEvent('sacmin:abrir-catalogo'));
+        seccion.closest('[data-catalogo-seccion]')?.dispatchEvent(
+            new CustomEvent('sacmin:abrir-catalogo', { detail: { panel: 'equipos' } }),
+        );
     }
     const behavior = comportamiento || (movimientoReducido.matches ? 'auto' : 'smooth');
     window.scrollTo({

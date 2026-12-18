@@ -74,6 +74,12 @@ class EdicionTests(TestCase):
         self.assertLess(html_inicio.index('id="equipos"'), html_inicio.index('id="proyectos"'))
         self.assertIn('data-catalogo-seccion', html_inicio)
         self.assertIn('data-catalogo-desplegable aria-hidden="true"', html_inicio)
+        self.assertIn('data-catalogo-hoja', html_inicio)
+        self.assertIn('data-alternar-catalogo', html_inicio)
+        self.assertLess(html_inicio.index('id="catalogo-servicios"'), html_inicio.index('data-alternar-catalogo'))
+        self.assertLess(html_inicio.index('data-alternar-catalogo'), html_inicio.index('data-panel-catalogo="servicios">'))
+        self.assertLess(html_inicio.index('data-panel-catalogo="servicios">'), html_inicio.index('id="equipos" data-panel-catalogo="equipos" hidden'))
+        self.assertLess(html_inicio.index('data-alternar-catalogo'), html_inicio.index('id="proyectos"'))
         self.assertContains(inicio, 'Analizador de calidad eléctrica')
         self.assertContains(inicio, '3 características')
         self.assertEqual(self.client.get(rutas[-1]).status_code, 200)
@@ -574,15 +580,20 @@ class EdicionTests(TestCase):
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
         self.assertIn('portada.css?v=18', html_uno)
-        self.assertIn('carruseles.css?v=10', html_uno)
+        self.assertIn('carruseles.css?v=11', html_uno)
         self.assertIn('nav.css?v=15', html_uno)
-        self.assertIn('navegacion.js?v=3', html_uno)
-        self.assertIn('carruseles.js?v=7', html_uno)
+        self.assertIn('navegacion.js?v=4', html_uno)
+        self.assertIn('carruseles.js?v=8', html_uno)
         self.assertIn('galeria.js?v=3', html_uno)
 
         raiz = Path(__file__).resolve().parent.parent
         css_nav = (raiz / 'frontend' / 'static' / 'css' / 'nav.css').read_text(encoding='utf-8')
         self.assertIn('max-width: 75rem;', css_nav)
+
+        css_carruseles = (raiz / 'frontend' / 'static' / 'css' / 'carruseles.css').read_text(encoding='utf-8')
+        self.assertIn('.carrusel-seccion {\n    position: relative;', css_carruseles)
+        self.assertIn('grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);', css_carruseles)
+        self.assertIn('transform: translateX(clamp(0.75rem, 2.25vw, 2.5rem));', css_carruseles)
 
         css_portada = (raiz / 'frontend' / 'static' / 'css' / 'portada.css').read_text(encoding='utf-8')
         self.assertNotIn('.ficha:focus-within', css_portada)
@@ -595,6 +606,11 @@ class EdicionTests(TestCase):
 
         js_navegacion = (raiz / 'frontend' / 'static' / 'js' / 'navegacion.js').read_text(encoding='utf-8')
         self.assertIn('obtenerDestinoCentrado', js_navegacion)
+        self.assertIn("detail: { panel: 'equipos' }", js_navegacion)
+
+        js_carruseles = (raiz / 'frontend' / 'static' / 'js' / 'carruseles.js').read_text(encoding='utf-8')
+        self.assertIn('retardoHoverCortina', js_carruseles)
+        self.assertIn('conectarConmutadorCatalogo', js_carruseles)
 
     def test_oculta_caracteristicas_desde_la_cuarta_y_muestra_boton_desplegable_en_los_tres_catalogos(self):
         for tipo in (
