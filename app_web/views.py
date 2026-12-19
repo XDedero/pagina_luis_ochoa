@@ -119,7 +119,14 @@ def pagina(request):
             messages.success(request, confirmacion)
             return redirect(f"{reverse('inicio')}#contacto")
     else:
-        form = SolicitudServicioForm()
+        servicio_param = (request.GET.get('servicio') or '').strip()
+        servicio_inicial = None
+        if servicio_param.isdigit():
+            servicio_inicial = EntradaCatalogo.objects.filter(
+                tipo=EntradaCatalogo.Tipo.SERVICIO,
+                pk=int(servicio_param),
+            ).first()
+        form = SolicitudServicioForm(initial={'servicio': servicio_inicial} if servicio_inicial else None)
 
     detalles = DetalleCatalogo.objects.prefetch_related(
         Prefetch('fotos', queryset=FotoCatalogo.objects.all()),

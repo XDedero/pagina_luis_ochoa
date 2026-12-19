@@ -86,11 +86,16 @@ class EdicionTests(TestCase):
         self.assertIn('data-catalogo-seccion', html_inicio)
         self.assertIn('data-catalogo-desplegable aria-hidden="true"', html_inicio)
         self.assertIn('data-catalogo-hoja', html_inicio)
-        self.assertIn('data-alternar-catalogo', html_inicio)
-        self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('data-alternar-catalogo'))
-        self.assertLess(html_inicio.index('data-alternar-catalogo'), html_inicio.index('data-panel-catalogo="servicios">'))
+        self.assertIn('data-alternar-catalogo="atras"', html_inicio)
+        self.assertIn('data-alternar-catalogo="adelante"', html_inicio)
+        self.assertNotIn('boton-cambio-catalogo', html_inicio)
+        self.assertIn('data-visor-prev', html_inicio)
+        self.assertIn('data-visor-next', html_inicio)
+        self.assertIn('data-solicitar-servicio', html_inicio)
+        self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('data-alternar-catalogo="atras"'))
+        self.assertLess(html_inicio.index('data-alternar-catalogo="atras"'), html_inicio.index('data-panel-catalogo="servicios">'))
         self.assertLess(html_inicio.index('data-panel-catalogo="servicios">'), html_inicio.index('id="equipos" data-panel-catalogo="equipos" hidden'))
-        self.assertLess(html_inicio.index('data-alternar-catalogo'), html_inicio.index('id="proyectos"'))
+        self.assertLess(html_inicio.index('data-alternar-catalogo="adelante"'), html_inicio.index('id="proyectos"'))
         self.assertContains(inicio, 'Analizador de calidad eléctrica')
         self.assertContains(inicio, '3 características')
         self.assertEqual(self.client.get(rutas[-1]).status_code, 200)
@@ -589,12 +594,12 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=20', html_uno)
-        self.assertIn('carruseles.css?v=13', html_uno)
+        self.assertIn('portada.css?v=21', html_uno)
+        self.assertIn('carruseles.css?v=14', html_uno)
         self.assertIn('nav.css?v=15', html_uno)
-        self.assertIn('navegacion.js?v=5', html_uno)
-        self.assertIn('carruseles.js?v=11', html_uno)
-        self.assertIn('galeria.js?v=4', html_uno)
+        self.assertIn('navegacion.js?v=6', html_uno)
+        self.assertIn('carruseles.js?v=12', html_uno)
+        self.assertIn('galeria.js?v=5', html_uno)
 
         raiz = Path(__file__).resolve().parent.parent
         css_nav = (raiz / 'frontend' / 'static' / 'css' / 'nav.css').read_text(encoding='utf-8')
@@ -604,6 +609,9 @@ class EdicionTests(TestCase):
         self.assertIn('.carrusel-seccion {\n    position: relative;', css_carruseles)
         self.assertIn('grid-template-rows: auto var(--altura-seccion, auto);', css_carruseles)
         self.assertIn('grid-row: 1;', css_carruseles)
+        self.assertIn('.catalogo-escenario {', css_carruseles)
+        self.assertIn('.catalogo-flecha {', css_carruseles)
+        self.assertNotIn('.boton-cambio-catalogo', css_carruseles)
         self.assertIn('.panel-seccion--nosotros {', css_carruseles)
         self.assertIn('.ficha-empresa--tarjetas {', css_carruseles)
         self.assertIn('grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);', css_carruseles)
@@ -611,6 +619,9 @@ class EdicionTests(TestCase):
 
         css_portada = (raiz / 'frontend' / 'static' / 'css' / 'portada.css').read_text(encoding='utf-8')
         self.assertIn('margin-inline: clamp(1rem, 3vw, 3rem) auto;', css_portada)
+        self.assertIn('.seccion--servicios {', css_portada)
+        self.assertIn('.boton-solicitar-servicio {', css_portada)
+        self.assertIn('.visor-imagen__control {', css_portada)
         self.assertIn('.servicio-producto {', css_portada)
         self.assertIn('.servicio-modal {', css_portada)
         self.assertIn('.servicio__lista--malla {', css_portada)
@@ -625,6 +636,7 @@ class EdicionTests(TestCase):
 
         js_navegacion = (raiz / 'frontend' / 'static' / 'js' / 'navegacion.js').read_text(encoding='utf-8')
         self.assertIn('obtenerDestinoCentrado', js_navegacion)
+        self.assertIn('seleccionarServicioContacto', js_navegacion)
         self.assertIn("detail: { panel: 'equipos' }", js_navegacion)
 
         js_carruseles = (raiz / 'frontend' / 'static' / 'js' / 'carruseles.js').read_text(encoding='utf-8')
@@ -632,6 +644,7 @@ class EdicionTests(TestCase):
         self.assertIn('conectarConmutadorCatalogo', js_carruseles)
         js_galeria = (raiz / 'frontend' / 'static' / 'js' / 'galeria.js').read_text(encoding='utf-8')
         self.assertIn('iniciarCarruselModal', js_galeria)
+        self.assertIn('mostrarImagenVisor', js_galeria)
 
     def test_oculta_caracteristicas_desde_la_cuarta_y_muestra_boton_desplegable_en_los_tres_catalogos(self):
         for tipo, total_detalles in (
@@ -696,3 +709,19 @@ class EdicionTests(TestCase):
         self.assertContains(portada, '1 V a 1000 V CA/CC')
         self.assertContains(portada, 'Fluke 435-II')
         self.assertNotContains(portada, ruta)
+
+    def test_boton_solicitar_en_servicios_preselecciona_servicio_en_contacto(self):
+        servicios = list(EntradaCatalogo.objects.filter(tipo=EntradaCatalogo.Tipo.SERVICIO))
+        elegido = servicios[-1]
+        portada = self.client.get(reverse('inicio'))
+        self.assertContains(portada, f'data-solicitar-servicio="{elegido.pk}"')
+        self.assertContains(portada, f'href="/?servicio={elegido.pk}#contacto"')
+
+        cliente = Client()
+        cliente.force_login(self.normal)
+        respuesta = cliente.get(f"{reverse('inicio')}?servicio={elegido.pk}")
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, f'<option value="{elegido.pk}" selected>{elegido.titulo}</option>', html=False)
+        # Parámetro inválido o inexistente no falla al cargar la portada
+        self.assertEqual(cliente.get(f"{reverse('inicio')}?servicio=abc").status_code, 200)
+        self.assertEqual(cliente.get(f"{reverse('inicio')}?servicio=999999").status_code, 200)

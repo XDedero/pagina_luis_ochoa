@@ -3,18 +3,22 @@ const galeriaContenido = galeriaModal.querySelector('.galeria-modal__contenido')
 const visorImagen = document.querySelector('#visor-imagen');
 const fotoAmpliada = visorImagen.querySelector('.visor-imagen__foto');
 const tituloImagen = visorImagen.querySelector('#visor-imagen-titulo');
+const botonVisorPrev = visorImagen.querySelector('[data-visor-prev]');
+const botonVisorNext = visorImagen.querySelector('[data-visor-next]');
 
-let detenerCarruselModal = null;
+let controlCarruselModal = null;
+let listaVisor = [];
+let indiceVisor = 0;
 
 function iniciarCarruselModal(contenedor) {
-    detenerCarruselModal?.();
-    detenerCarruselModal = null;
+    controlCarruselModal?.detener();
+    controlCarruselModal = null;
 
     const carrusel = contenedor.querySelector('[data-modal-carrusel]');
-    if (!carrusel) return;
+    if (!carrusel) return null;
 
     const diapositivas = [...carrusel.querySelectorAll('[data-modal-slide]')];
-    if (diapositivas.length <= 1) return;
+    if (diapositivas.length <= 1) return null;
 
     const puntos = [...carrusel.querySelectorAll('[data-modal-ir]')];
     const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -33,8 +37,13 @@ function iniciarCarruselModal(contenedor) {
 
     function programar() {
         clearInterval(temporizador);
-        if (reducirMovimiento.matches) return;
+        if (reducirMovimiento.matches || visorImagen.open) return;
         temporizador = setInterval(() => mostrar(indice + 1), 4000);
+    }
+
+    function pausar() {
+        clearInterval(temporizador);
+        temporizador = null;
     }
 
     carrusel.querySelector('[data-modal-prev]')?.addEventListener('click', () => {
@@ -51,14 +60,31 @@ function iniciarCarruselModal(contenedor) {
             programar();
         });
     }
-    carrusel.addEventListener('pointerenter', () => clearInterval(temporizador));
+    carrusel.addEventListener('pointerenter', pausar);
     carrusel.addEventListener('pointerleave', programar);
 
     programar();
-    detenerCarruselModal = () => {
-        clearInterval(temporizador);
-        temporizador = null;
+    controlCarruselModal = {
+        irA: mostrar,
+        pausar,
+        reanudar: programar,
+        detener: pausar,
     };
+    return controlCarruselModal;
+}
+
+function mostrarImagenVisor(nuevoIndice) {
+    if (!listaVisor.length) return;
+    indiceVisor = (nuevoIndice + listaVisor.length) % listaVisor.length;
+    const botonActual = listaVisor[indiceVisor];
+    const imagen = botonActual.querySelector('.galeria__imagen');
+    tituloImagen.textContent = botonActual.querySelector('.galeria__titulo-foto').textContent;
+    fotoAmpliada.src = imagen.currentSrc || imagen.src;
+    fotoAmpliada.alt = imagen.alt || '';
+    const sinControles = listaVisor.length <= 1;
+    if (botonVisorPrev) botonVisorPrev.hidden = sinControles;
+    if (botonVisorNext) botonVisorNext.hidden = sinControles;
+    controlCarruselModal?.irA(indiceVisor);
 }
 
 for (const boton of document.querySelectorAll('[data-galeria]')) {
@@ -73,8 +99,9 @@ for (const boton of document.querySelectorAll('[data-galeria]')) {
 }
 
 galeriaModal.addEventListener('close', () => {
-    detenerCarruselModal?.();
-    detenerCarruselModal = null;
+    controlCarruselModal?.detener();
+    controlCarruselModal = null;
+    listaVisor = [];
     if (!galeriaModal.open) document.documentElement.classList.remove('galeria-abierta');
 });
 
@@ -82,17 +109,31 @@ galeriaContenido.addEventListener('click', (evento) => {
     const boton = evento.target.closest('[data-ampliar]');
     if (!boton) return;
 
-    const imagen = boton.querySelector('.galeria__imagen');
-    tituloImagen.textContent = boton.querySelector('.galeria__titulo-foto').textContent;
-    fotoAmpliada.src = imagen.currentSrc || imagen.src;
+    listaVisor = [...galeriaContenido.querySelectorAll('[data-ampliar]')];
+    const indice = Math.max(0, listaVisor.indexOf(boton));
     boton.focus({preventScroll: true});
+    controlCarruselModal?.pausar();
+    mostrarImagenVisor(indice);
     visorImagen.showModal();
+});
+
+botonVisorPrev?.addEventListener('click', () => mostrarImagenVisor(indiceVisor - 1));
+botonVisorNext?.addEventListener('click', () => mostrarImagenVisor(indiceVisor + 1));
+
+visorImagen.addEventListener('close', () => {
+    if (galeriaModal.open) controlCarruselModal?.reanudar();
 });
 
 visorImagen.addEventListener('keydown', (evento) => {
     if (evento.key === 'Escape') {
         evento.preventDefault();
         visorImagen.close();
+    } else if (evento.key === 'ArrowLeft' && listaVisor.length > 1) {
+        evento.preventDefault();
+        mostrarImagenVisor(indiceVisor - 1);
+    } else if (evento.key === 'ArrowRight' && listaVisor.length > 1) {
+        evento.preventDefault();
+        mostrarImagenVisor(indiceVisor + 1);
     }
 });
 

@@ -1,63 +1,70 @@
 <div class="servicios-productos{% if items|length >= 4 %} catalogo--cuatro-columnas{% elif items|length == 3 %} catalogo--tres-columnas{% elif items|length == 1 %} catalogo--una-columna{% endif %}">
     {% for item in items %}
         {% with total=item.detalles.all|length fotos=item.fotos_servicio|default:fotos_respaldo %}
-        <article class="ficha servicio-producto">
-            <div class="servicio-producto__superior">
-                <div class="carrusel-compacto servicio-producto__carrusel"{% if forloop.first %} id="carrusel-servicios"{% endif %}
-                    {% if fotos %}data-carrusel-compacto data-intervalo="{{ intervalo }}" data-duracion-transicion="{{ transicion }}"{% endif %}
-                    aria-label="Imágenes de {{ item.titulo }}">
-                    <div class="carrusel-compacto__ventana servicio-producto__ventana">
-                        {% if fotos %}
-                            {% for foto in fotos %}
-                                <picture{% if not forloop.first %} hidden{% endif %}>
-                                    <img src="{{ foto.url_imagen }}" alt="{{ foto.titulo|default:item.titulo }}"
-                                        width="{{ foto.ancho }}" height="{{ foto.alto }}"
-                                        loading="lazy" decoding="async">
-                                </picture>
-                            {% endfor %}
-                        {% else %}
-                            <div class="carrusel-compacto__vacio">
-                                <span>SACMIN SpA</span>
-                                <p>{{ item.titulo }}</p>
+        <div class="servicio-tarjeta-grupo">
+            <article class="ficha servicio-producto">
+                <div class="servicio-producto__superior">
+                    <div class="carrusel-compacto servicio-producto__carrusel"{% if forloop.first %} id="carrusel-servicios"{% endif %}
+                        {% if fotos %}data-carrusel-compacto data-intervalo="{{ intervalo }}" data-duracion-transicion="{{ transicion }}"{% endif %}
+                        aria-label="Imágenes de {{ item.titulo }}">
+                        <div class="carrusel-compacto__ventana servicio-producto__ventana">
+                            {% if fotos %}
+                                {% for foto in fotos %}
+                                    <picture{% if not forloop.first %} hidden{% endif %}>
+                                        <img src="{{ foto.url_imagen }}" alt="{{ foto.titulo|default:item.titulo }}"
+                                            width="{{ foto.ancho }}" height="{{ foto.alto }}"
+                                            loading="lazy" decoding="async">
+                                    </picture>
+                                {% endfor %}
+                            {% else %}
+                                <div class="carrusel-compacto__vacio">
+                                    <span>SACMIN SpA</span>
+                                    <p>{{ item.titulo }}</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% if fotos|length > 1 %}
+                            <div class="carrusel-compacto__indicadores" aria-hidden="true" data-carrusel-indicadores>
+                                {% for foto in fotos %}
+                                    <span class="carrusel-compacto__punto{% if forloop.first %} es-activo{% endif %}"></span>
+                                {% endfor %}
                             </div>
                         {% endif %}
                     </div>
-                    {% if fotos|length > 1 %}
-                        <div class="carrusel-compacto__indicadores" aria-hidden="true" data-carrusel-indicadores>
-                            {% for foto in fotos %}
-                                <span class="carrusel-compacto__punto{% if forloop.first %} es-activo{% endif %}"></span>
-                            {% endfor %}
-                        </div>
+                </div>
+                <div class="servicio-producto__inferior">
+                    <div class="servicio-producto__cabecera">
+                        <span class="servicio__contador">{{ total }} {% if total == 1 %}característica{% else %}características{% endif %}</span>
+                        {% if es_administrador_sitio %}
+                            <a class="boton-configuracion servicio-producto__config"
+                                href="{% url 'configurar_especificaciones_servicio' item.pk %}"
+                                aria-label="Configurar características técnicas de {{ item.titulo }}"
+                                title="Configurar características técnicas (clave y valor)">
+                                <span aria-hidden="true">&#9881;&#xfe0e;</span>
+                            </a>
+                        {% endif %}
+                    </div>
+                    <h3>
+                        <button class="ficha__boton servicio-producto__boton" type="button"
+                            aria-haspopup="dialog" aria-controls="galeria-modal"
+                            data-galeria="galeria-servicio-producto-{{ forloop.counter }}">
+                            {{ item.titulo }} <span class="ficha__flecha" aria-hidden="true">&nearr;</span>
+                        </button>
+                    </h3>
+                    {% if item.resumen_corto %}
+                        <p class="servicio-producto__descripcion">{{ item.resumen_corto }}</p>
                     {% endif %}
                 </div>
+                <template id="galeria-servicio-producto-{{ forloop.counter }}">
+                    {% include 'includes/servicio_modal.html' with item=item fotos=fotos total=total es_administrador_sitio=es_administrador_sitio only %}
+                </template>
+            </article>
+            <div class="servicio-tarjeta__acciones">
+                <a class="boton-solicitar-servicio"
+                    href="{% url 'inicio' %}?servicio={{ item.pk }}#contacto"
+                    data-solicitar-servicio="{{ item.pk }}">Solicitar</a>
             </div>
-            <div class="servicio-producto__inferior">
-                <div class="servicio-producto__cabecera">
-                    <span class="servicio__contador">{{ total }} {% if total == 1 %}característica{% else %}características{% endif %}</span>
-                    {% if es_administrador_sitio %}
-                        <a class="boton-configuracion servicio-producto__config"
-                            href="{% url 'configurar_especificaciones_servicio' item.pk %}"
-                            aria-label="Configurar características técnicas de {{ item.titulo }}"
-                            title="Configurar características técnicas (clave y valor)">
-                            <span aria-hidden="true">&#9881;&#xfe0e;</span>
-                        </a>
-                    {% endif %}
-                </div>
-                <h3>
-                    <button class="ficha__boton servicio-producto__boton" type="button"
-                        aria-haspopup="dialog" aria-controls="galeria-modal"
-                        data-galeria="galeria-servicio-producto-{{ forloop.counter }}">
-                        {{ item.titulo }} <span class="ficha__flecha" aria-hidden="true">&nearr;</span>
-                    </button>
-                </h3>
-                {% if item.resumen_corto %}
-                    <p class="servicio-producto__descripcion">{{ item.resumen_corto }}</p>
-                {% endif %}
-            </div>
-            <template id="galeria-servicio-producto-{{ forloop.counter }}">
-                {% include 'includes/servicio_modal.html' with item=item fotos=fotos total=total es_administrador_sitio=es_administrador_sitio only %}
-            </template>
-        </article>
+        </div>
         {% endwith %}
     {% endfor %}
 </div>

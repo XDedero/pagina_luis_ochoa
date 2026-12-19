@@ -5,12 +5,12 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=20">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=21">
 <link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=8">
-<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=13">
+<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=14">
 <script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
-<script src="{% static 'js/galeria.js' %}?v=4" defer></script>
-<script src="{% static 'js/carruseles.js' %}?v=11" defer></script>
+<script src="{% static 'js/galeria.js' %}?v=5" defer></script>
+<script src="{% static 'js/carruseles.js' %}?v=12" defer></script>
 {% if correo_usuario_enlazado %}
     <script src="{% static 'js/solicitud-whatsapp.js' %}" defer></script>
 {% endif %}
@@ -118,18 +118,28 @@
                 </div>
                 {% if empresa.equipos_intro %}<p>{{ empresa.equipos_intro|linebreaksbr }}</p>{% endif %}
             </div>
-            <button class="boton-cambio-catalogo" type="button" data-alternar-catalogo aria-controls="panel-servicios equipos" aria-pressed="false" data-lado="equipos">
-                <span data-etiqueta-cambio>Equipos</span>
-                <span class="boton-cambio-catalogo__flecha" aria-hidden="true">&rarr;</span>
-            </button>
         </div>
-        <div class="catalogo-pista" data-catalogo-pista>
-            <div class="catalogo-panel" id="panel-servicios" data-panel-catalogo="servicios">
-                {% include 'includes/tarjetas_servicios_producto.html' with items=servicios fotos_respaldo=fotos_respaldo_servicios intervalo=intervalo_servicios transicion=transicion_servicios es_administrador_sitio=es_administrador_sitio only %}
+        <div class="catalogo-escenario">
+            <button class="catalogo-flecha catalogo-flecha--prev" type="button"
+                data-alternar-catalogo="atras"
+                aria-controls="panel-servicios equipos"
+                aria-label="Cambiar entre Servicios y Equipos hacia la izquierda">
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div class="catalogo-pista" data-catalogo-pista>
+                <div class="catalogo-panel" id="panel-servicios" data-panel-catalogo="servicios">
+                    {% include 'includes/tarjetas_servicios_producto.html' with items=servicios fotos_respaldo=fotos_respaldo_servicios intervalo=intervalo_servicios transicion=transicion_servicios es_administrador_sitio=es_administrador_sitio only %}
+                </div>
+                <div class="catalogo-panel" id="equipos" data-panel-catalogo="equipos" hidden>
+                    {% include 'includes/tarjetas_catalogo.html' with items=equipos tipo='equipo' unidad='característica' unidad_plural='características' only %}
+                </div>
             </div>
-            <div class="catalogo-panel" id="equipos" data-panel-catalogo="equipos" hidden>
-                {% include 'includes/tarjetas_catalogo.html' with items=equipos tipo='equipo' unidad='característica' unidad_plural='características' only %}
-            </div>
+            <button class="catalogo-flecha catalogo-flecha--next" type="button"
+                data-alternar-catalogo="adelante"
+                aria-controls="panel-servicios equipos"
+                aria-label="Cambiar entre Servicios y Equipos hacia la derecha">
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
         </div>
     </div>
 </section>
@@ -288,7 +298,11 @@
             </form>
         </div>
         <div class="visor-imagen__marco">
+            <button class="servicio-modal__control servicio-modal__control--prev visor-imagen__control"
+                type="button" data-visor-prev aria-label="Imagen anterior" hidden>&#8249;</button>
             <img class="visor-imagen__foto" alt="">
+            <button class="servicio-modal__control servicio-modal__control--next visor-imagen__control"
+                type="button" data-visor-next aria-label="Imagen siguiente" hidden>&#8250;</button>
         </div>
     </div>
 </dialog>

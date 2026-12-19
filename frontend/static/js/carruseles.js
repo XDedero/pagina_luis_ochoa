@@ -328,14 +328,13 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
 }
 
 function conectarConmutadorCatalogo(catalogo, estaAbierto) {
-    const boton = catalogo.querySelector('[data-alternar-catalogo]');
+    const botones = [...catalogo.querySelectorAll('[data-alternar-catalogo]')];
     const pista = catalogo.querySelector('[data-catalogo-pista]');
     const panelServicios = catalogo.querySelector('[data-panel-catalogo="servicios"]');
     const panelEquipos = catalogo.querySelector('[data-panel-catalogo="equipos"]');
     const cabeceraServicios = catalogo.querySelector('[data-cabecera-panel="servicios"]');
     const cabeceraEquipos = catalogo.querySelector('[data-cabecera-panel="equipos"]');
-    const etiqueta = boton?.querySelector('[data-etiqueta-cambio]');
-    if (!boton || !pista || !panelServicios || !panelEquipos || !cabeceraServicios || !cabeceraEquipos || !etiqueta) {
+    if (!botones.length || !pista || !panelServicios || !panelEquipos || !cabeceraServicios || !cabeceraEquipos) {
         return null;
     }
 
@@ -348,9 +347,13 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         const esEquipos = nombre === 'equipos';
         cabeceraServicios.hidden = esEquipos;
         cabeceraEquipos.hidden = !esEquipos;
-        boton.setAttribute('aria-pressed', esEquipos ? 'true' : 'false');
-        boton.dataset.lado = esEquipos ? 'servicios' : 'equipos';
-        etiqueta.textContent = esEquipos ? 'Servicios' : 'Equipos';
+        const activa = esEquipos ? cabeceraEquipos : cabeceraServicios;
+        delete activa.dataset.cabeceraEntrando;
+        void activa.offsetWidth;
+        activa.dataset.cabeceraEntrando = '';
+        for (const boton of botones) {
+            boton.setAttribute('aria-pressed', esEquipos ? 'true' : 'false');
+        }
     }
 
     function detenerTransicion() {
@@ -361,7 +364,7 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         limpiarTransicion?.();
     }
 
-    function mostrar(destino, inmediato = false) {
+    function mostrar(destino, inmediato = false, direccion = null) {
         const nombre = destino === 'equipos' ? 'equipos' : 'servicios';
         detenerTransicion();
 
@@ -381,13 +384,16 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         const alturaOrigen = pista.getBoundingClientRect().height;
         entrada.hidden = false;
         const alturaDestino = entrada.getBoundingClientRect().height;
+        const sentido = direccion === 'atras' || direccion === 'adelante'
+            ? direccion
+            : (nombre === 'equipos' ? 'adelante' : 'atras');
         pista.style.height = `${alturaOrigen}px`;
-        pista.dataset.direccion = nombre === 'equipos' ? 'adelante' : 'atras';
+        pista.dataset.direccion = sentido;
         salida.dataset.deslizamientoPanel = 'salida';
         entrada.dataset.deslizamientoPanel = 'entrada';
         pista.style.setProperty('--avance-panel', 0);
 
-        const duracionPanel = 420;
+        const duracionPanel = 460;
         const inicio = performance.now();
         limpiarTransicion = () => {
             salida.hidden = true;
@@ -401,7 +407,7 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
 
         function animar(tiempo) {
             const proporcion = Math.min(1, Math.max(0, (tiempo - inicio) / duracionPanel));
-            const avance = 1 - (1 - proporcion) ** 3;
+            const avance = 1 - (1 - proporcion) ** 4;
             pista.style.setProperty('--avance-panel', avance);
             pista.style.height = `${alturaOrigen + (alturaDestino - alturaOrigen) * avance}px`;
 
@@ -416,9 +422,12 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         fotogramaPanel = requestAnimationFrame(animar);
     }
 
-    boton.addEventListener('click', () => {
-        mostrar(panelActivo === 'servicios' ? 'equipos' : 'servicios');
-    });
+    for (const boton of botones) {
+        boton.addEventListener('click', () => {
+            const direccion = boton.dataset.alternarCatalogo === 'atras' ? 'atras' : 'adelante';
+            mostrar(panelActivo === 'servicios' ? 'equipos' : 'servicios', false, direccion);
+        });
+    }
 
     return {
         mostrar,

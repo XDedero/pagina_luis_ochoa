@@ -114,6 +114,21 @@ function actualizarSeccionActiva() {
     }
 }
 
+function seleccionarServicioContacto(servicioId) {
+    if (!servicioId) return;
+    const selectorServicio = document.querySelector('#contacto select[name="servicio"]');
+    if (selectorServicio && [...selectorServicio.options].some(opcion => opcion.value === String(servicioId))) {
+        selectorServicio.value = String(servicioId);
+        selectorServicio.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const siguienteConServicio = `/?servicio=${encodeURIComponent(servicioId)}#contacto`;
+    for (const enlaceAcceso of document.querySelectorAll('#contacto .formulario__acciones-acceso a[href*="next="]')) {
+        const url = new URL(enlaceAcceso.href, window.location.origin);
+        url.searchParams.set('next', siguienteConServicio);
+        enlaceAcceso.href = `${url.pathname}${url.search}`;
+    }
+}
+
 for (const enlace of enlacesAncla) {
     enlace.addEventListener('click', (evento) => {
         if (enlace.pathname !== window.location.pathname || !enlace.hash) {
@@ -125,8 +140,13 @@ for (const enlace of enlacesAncla) {
         }
         evento.preventDefault();
         cerrarMenu();
-        if (window.location.hash !== enlace.hash) {
-            window.history.pushState(null, '', enlace.hash);
+        const servicioId = enlace.dataset.solicitarServicio;
+        if (servicioId) {
+            seleccionarServicioContacto(servicioId);
+        }
+        const nuevoDestino = `${enlace.pathname}${enlace.search}${enlace.hash}`;
+        if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nuevoDestino) {
+            window.history.pushState(null, '', nuevoDestino);
             actualizarSeccionActiva();
         }
         requestAnimationFrame(() => {
@@ -136,6 +156,10 @@ for (const enlace of enlacesAncla) {
 }
 
 function centrarSeccionDeUrl() {
+    const servicioUrl = new URLSearchParams(window.location.search).get('servicio');
+    if (servicioUrl) {
+        seleccionarServicioContacto(servicioUrl);
+    }
     if (!window.location.hash) {
         return;
     }
