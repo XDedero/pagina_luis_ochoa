@@ -124,7 +124,12 @@ def pagina(request):
     detalles = DetalleCatalogo.objects.prefetch_related(
         Prefetch('fotos', queryset=FotoCatalogo.objects.all()),
     )
-    catalogo = list(EntradaCatalogo.objects.prefetch_related(Prefetch('detalles', queryset=detalles)))
+    catalogo = list(
+        EntradaCatalogo.objects.prefetch_related(
+            Prefetch('detalles', queryset=detalles),
+            'especificaciones',
+        ),
+    )
     empresa = DatosEmpresa.objects.prefetch_related('campos').get(pk=1)
     carruseles = CarruselSeccion.objects.prefetch_related(
         Prefetch('fotos', queryset=FotoCarrusel.objects.all()),
@@ -136,12 +141,29 @@ def pagina(request):
             key=lambda entrada: (-len(entrada.detalles.all()), entrada.pk),
         )
 
+    carruseles_por_clave = {carrusel.seccion.replace('-', '_'): carrusel for carrusel in carruseles}
+    carrusel_servicios = carruseles_por_clave.get('servicios')
+    fotos_respaldo_servicios = [
+        {
+            'url_imagen': foto.url_imagen,
+            'titulo': foto.texto_alternativo,
+            'ancho': foto.ancho,
+            'alto': foto.alto,
+            'subtitulo': '',
+        }
+        for foto in (carrusel_servicios.fotos.all() if carrusel_servicios else ())
+        if foto.ancho and foto.archivo
+    ]
+
     return render(request, 'pagina_principal.html', {
         'servicios': _agrupar_por_cantidad(EntradaCatalogo.Tipo.SERVICIO),
         'equipos': _agrupar_por_cantidad(EntradaCatalogo.Tipo.EQUIPO),
         'proyectos': _agrupar_por_cantidad(EntradaCatalogo.Tipo.PROYECTO),
         'empresa': empresa,
-        'carruseles': {carrusel.seccion.replace('-', '_'): carrusel for carrusel in carruseles},
+        'carruseles': carruseles_por_clave,
+        'fotos_respaldo_servicios': fotos_respaldo_servicios,
+        'intervalo_servicios': carrusel_servicios.intervalo_ms if carrusel_servicios else 3500,
+        'transicion_servicios': carrusel_servicios.transicion_ms if carrusel_servicios else 140,
         'form': form,
         'correo_usuario_enlazado': correo_usuario,
     })

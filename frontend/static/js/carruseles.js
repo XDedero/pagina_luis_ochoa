@@ -515,3 +515,23 @@ for (const seccion of document.querySelectorAll('[data-catalogo-seccion]')) {
         }
     });
 }
+
+for (const seccion of document.querySelectorAll('[data-conmutador-seccion]')) {
+    const conmutador = conectarConmutadorCatalogo(seccion, () => true);
+    seccion.addEventListener('sacmin:abrir-catalogo', evento => {
+        const panelDestino = evento?.detail?.panel === 'equipos' ? 'equipos' : 'servicios';
+        conmutador?.mostrar(panelDestino);
+    });
+}
+
+for (const compacto of document.querySelectorAll('[data-carrusel-compacto]')) {
+    if (compacto.closest('[data-catalogo-seccion]')) continue;
+    const ventana = compacto.querySelector('.carrusel-compacto__ventana');
+    if (!ventana) continue;
+    const deslizador = crearDeslizadorImagenes(ventana);
+    deslizador.iniciar();
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) deslizador.pausar();
+        else deslizador.reanudar();
+    });
+}

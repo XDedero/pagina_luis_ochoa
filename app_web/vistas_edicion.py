@@ -23,8 +23,9 @@ from storage3.exceptions import StorageException
 from .correo import enviar_correo_sistema
 from .edicion import (
     CamposEmpresaFormSet, CarruselSeccionForm, ConfigurarCuentaForm, CorreoSolicitudesAdminForm,
-    DatosEmpresaForm, DetallesFormSet, EquipoForm, FotosCarruselFormSet, PaletaSitioForm,
-    ProyectoForm, RespuestaSolicitudForm, ServicioForm, obtener_fotos_formset,
+    DatosEmpresaForm, DetallesFormSet, EquipoForm, EspecificacionesServicioFormSet,
+    FotosCarruselFormSet, PaletaSitioForm, ProyectoForm, RespuestaSolicitudForm, ServicioForm,
+    obtener_fotos_formset,
 )
 from .models import (
     CarruselSeccion, DatosEmpresa, EntradaCatalogo, FotoCarrusel, RespuestaSolicitud,
@@ -121,15 +122,25 @@ def configurar_catalogo(request, tipo, pk=None):
     archivos = request.FILES if datos is not None else None
     form = clase_form(datos, instance=entrada)
     detalles = DetallesFormSet(datos, instance=entrada)
+    datos_especificaciones = (
+        datos if tipo == EntradaCatalogo.Tipo.SERVICIO and datos is not None and 'especificaciones-TOTAL_FORMS' in datos
+        else None
+    )
+    especificaciones = (
+        EspecificacionesServicioFormSet(datos_especificaciones, instance=entrada)
+        if tipo == EntradaCatalogo.Tipo.SERVICIO
+        else None
+    )
     filas = [(fila, obtener_fotos_formset(fila, datos, archivos)) for fila in detalles.forms]
     if datos is not None:
         valido = form.is_valid()
         detalles_validos = detalles.is_valid()
+        especificaciones_validas = datos_especificaciones is None or especificaciones.is_valid()
         fotos_validas = [
             fotos.is_valid() for fila, fotos in filas
             if not getattr(fila, 'cleaned_data', {}).get('DELETE')
         ]
-        if valido and detalles_validos and all(fotos_validas):
+        if valido and detalles_validos and especificaciones_validas and all(fotos_validas):
             formsets_fotos = [
                 fotos for fila, fotos in filas if not getattr(fila, 'cleaned_data', {}).get('DELETE')
             ]
@@ -152,6 +163,8 @@ def configurar_catalogo(request, tipo, pk=None):
                         get_object_or_404(EntradaCatalogo.objects.select_for_update(), tipo=tipo, pk=pk)
                     form.save()
                     detalles.save()
+                    if datos_especificaciones is not None:
+                        especificaciones.save()
                     for fotos in formsets_fotos:
                         fotos.save()
                 return redirect(enlace_seccion(ancla))
@@ -173,10 +186,32 @@ def configurar_catalogo(request, tipo, pk=None):
         'tipo_catalogo': tipo,
         'form': form,
         'detalles': detalles,
+        'especificaciones': especificaciones,
         'filas': filas,
         'plantilla_detalle': plantilla,
         'plantilla_fotos': obtener_fotos_formset(plantilla),
         'subelemento': subelemento,
+    })
+
+
+@never_cache
+@solo_administrador
+@require_http_methods(['GET', 'HEAD', 'POST'])
+@override('es')
+def configurar_especificaciones_servicio(request, pk):
+    servicio = get_object_or_404(EntradaCatalogo, tipo=EntradaCatalogo.Tipo.SERVICIO, pk=pk)
+    datos = request.POST if request.method == 'POST' else None
+    especificaciones = EspecificacionesServicioFormSet(datos, instance=servicio)
+    if datos is not None and especificaciones.is_valid():
+        with transaction.atomic():
+            especificaciones.save()
+        messages.success(request, f'Se actualizaron las características técnicas de «{servicio.titulo}».')
+        return redirect(enlace_seccion('servicios'))
+
+    return render(request, 'edicion/editar.html', {
+        'titulo': f'Ficha técnica · {servicio.titulo}',
+        'regreso': enlace_seccion('servicios'),
+        'especificaciones': especificaciones,
     })
 
 

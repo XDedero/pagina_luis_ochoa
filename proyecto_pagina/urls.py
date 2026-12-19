@@ -13,7 +13,7 @@ from app_web.views import (
 )
 from app_web.vistas_edicion import (
     buzon_mensajes, configurar_carrusel, configurar_catalogo, configurar_cuenta, configurar_datos,
-    detalle_mensaje, eliminar_catalogo, gestionar_catalogo,
+    configurar_especificaciones_servicio, detalle_mensaje, eliminar_catalogo, gestionar_catalogo,
 )
 
 urlpatterns = [
@@ -33,6 +33,8 @@ urlpatterns = [
     path('configuracion/buzon/<int:pk>/', detalle_mensaje, name='detalle_mensaje'),
     path('configuracion/carrusel/<slug:seccion>/', configurar_carrusel, name='configurar_carrusel'),
     path('configuracion/pagina/<slug:seccion>/', configurar_datos, name='configurar_datos'),
+    path('configuracion/catalogo/servicio/<int:pk>/especificaciones/', configurar_especificaciones_servicio,
+         name='configurar_especificaciones_servicio'),
     path('configuracion/catalogo/<str:tipo>/', gestionar_catalogo, name='gestionar_catalogo'),
     path('configuracion/catalogo/<str:tipo>/agregar/', configurar_catalogo, name='agregar_catalogo'),
     path('configuracion/catalogo/<str:tipo>/<int:pk>/', configurar_catalogo, name='editar_catalogo'),

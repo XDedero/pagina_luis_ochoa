@@ -5,12 +5,12 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=19">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=20">
 <link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=8">
 <link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=13">
 <script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
-<script src="{% static 'js/galeria.js' %}?v=3" defer></script>
-<script src="{% static 'js/carruseles.js' %}?v=10" defer></script>
+<script src="{% static 'js/galeria.js' %}?v=4" defer></script>
+<script src="{% static 'js/carruseles.js' %}?v=11" defer></script>
 {% if correo_usuario_enlazado %}
     <script src="{% static 'js/solicitud-whatsapp.js' %}" defer></script>
 {% endif %}
@@ -85,71 +85,50 @@
     </div>
 </section>
 
-<section class="carrusel-seccion carrusel-seccion--catalogo" id="servicios" aria-labelledby="titulo-servicios" data-catalogo-seccion>
-    {% include 'carrusel/barra.html' with carrusel=carruseles.servicios clave='servicios' objetivo='catalogo-servicios' siempre_habilitada=True etiqueta='Servicios y equipos' etiqueta_accion='Desplegar servicios y equipos' only %}
-    <div class="seccion seccion--gris carrusel-seccion__contenido" data-carrusel-contenido>
-        <div class="contenedor">
-            <div class="panel-seccion">
-                <div class="panel-seccion__texto">
-                    <div class="titulo-configurable">
-                        <h2 id="titulo-servicios">Servicios</h2>
-                        {% if es_administrador_sitio %}
-                            {% url 'gestionar_catalogo' 'servicio' as editar_catalogo %}
-                            {% include 'edicion/tuerca.html' with enlace=editar_catalogo etiqueta='Configurar servicios' only %}
-                            {% url 'configurar_datos' 'servicios' as editar_texto %}
-                            {% include 'edicion/tuerca.html' with enlace=editar_texto etiqueta='Editar texto de Servicios' only %}
-                        {% endif %}
-                    </div>
-                    {% if empresa.servicios_panel_titulo %}
-                        <h3 class="panel-seccion__subtitulo">{{ empresa.servicios_panel_titulo }}</h3>
-                    {% endif %}
-                    {% if empresa.servicios_panel_texto %}
-                        <p class="panel-seccion__descripcion">{{ empresa.servicios_panel_texto|linebreaksbr }}</p>
+<section class="seccion seccion--gris seccion--servicios" id="servicios" aria-labelledby="titulo-servicios" data-conmutador-seccion>
+    <div class="contenedor">
+        <div class="cabecera-seccion cabecera-seccion--conmutador" data-catalogo-conmutador>
+            <div class="cabecera-seccion__bloque" data-cabecera-panel="servicios">
+                <div class="titulo-configurable">
+                    <h2 id="titulo-servicios">Servicios</h2>
+                    {% if es_administrador_sitio %}
+                        {% url 'gestionar_catalogo' 'servicio' as editar_catalogo %}
+                        {% include 'edicion/tuerca.html' with enlace=editar_catalogo etiqueta='Configurar servicios y fichas técnicas' only %}
+                        {% url 'configurar_datos' 'servicios' as editar_texto %}
+                        {% include 'edicion/tuerca.html' with enlace=editar_texto etiqueta='Editar texto de Servicios' only %}
                     {% endif %}
                 </div>
-                <div class="panel-seccion__carrusel">
-                    {% include 'carrusel/visor_compacto.html' with carrusel=carruseles.servicios clave='servicios' etiqueta='Servicios' only %}
-                </div>
+                {% if empresa.servicios_panel_titulo %}
+                    <h3 class="panel-seccion__subtitulo">{{ empresa.servicios_panel_titulo }}</h3>
+                {% endif %}
+                {% if empresa.servicios_panel_texto %}
+                    <p class="panel-seccion__descripcion">{{ empresa.servicios_panel_texto|linebreaksbr }}</p>
+                {% endif %}
+                {% if empresa.servicios_intro %}
+                    <p>{{ empresa.servicios_intro|linebreaksbr }}</p>
+                {% endif %}
             </div>
+            <div class="cabecera-seccion__bloque" data-cabecera-panel="equipos" hidden>
+                <div class="titulo-configurable">
+                    <h2>Equipos</h2>
+                    {% if es_administrador_sitio %}
+                        {% url 'gestionar_catalogo' 'equipo' as editar %}
+                        {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar equipos' only %}
+                    {% endif %}
+                </div>
+                {% if empresa.equipos_intro %}<p>{{ empresa.equipos_intro|linebreaksbr }}</p>{% endif %}
+            </div>
+            <button class="boton-cambio-catalogo" type="button" data-alternar-catalogo aria-controls="panel-servicios equipos" aria-pressed="false" data-lado="equipos">
+                <span data-etiqueta-cambio>Equipos</span>
+                <span class="boton-cambio-catalogo__flecha" aria-hidden="true">&rarr;</span>
+            </button>
         </div>
-    </div>
-    <div class="carrusel-seccion__catalogo" id="catalogo-servicios" data-catalogo-desplegable aria-hidden="true">
-        <div class="seccion seccion--gris carrusel-seccion__hoja" data-catalogo-hoja>
-            <div class="contenedor">
-                <div class="cabecera-seccion cabecera-seccion--conmutador" data-catalogo-conmutador>
-                    <div class="cabecera-seccion__bloque" data-cabecera-panel="servicios">
-                        <div class="titulo-configurable">
-                            <h2>Servicios</h2>
-                            {% if es_administrador_sitio %}
-                                {% url 'gestionar_catalogo' 'servicio' as editar %}
-                                {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar servicios' only %}
-                            {% endif %}
-                        </div>
-                        {% if empresa.servicios_intro %}<p>{{ empresa.servicios_intro|linebreaksbr }}</p>{% endif %}
-                    </div>
-                    <div class="cabecera-seccion__bloque" data-cabecera-panel="equipos" hidden>
-                        <div class="titulo-configurable">
-                            <h2>Equipos</h2>
-                            {% if es_administrador_sitio %}
-                                {% url 'gestionar_catalogo' 'equipo' as editar %}
-                                {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar equipos' only %}
-                            {% endif %}
-                        </div>
-                        {% if empresa.equipos_intro %}<p>{{ empresa.equipos_intro|linebreaksbr }}</p>{% endif %}
-                    </div>
-                    <button class="boton-cambio-catalogo" type="button" data-alternar-catalogo aria-controls="panel-servicios equipos" aria-pressed="false" data-lado="equipos">
-                        <span data-etiqueta-cambio>Equipos</span>
-                        <span class="boton-cambio-catalogo__flecha" aria-hidden="true">&rarr;</span>
-                    </button>
-                </div>
-                <div class="catalogo-pista" data-catalogo-pista>
-                    <div class="catalogo-panel" id="panel-servicios" data-panel-catalogo="servicios">
-                        {% include 'includes/tarjetas_catalogo.html' with items=servicios tipo='servicio' unidad='servicio' unidad_plural='servicios' only %}
-                    </div>
-                    <div class="catalogo-panel" id="equipos" data-panel-catalogo="equipos" hidden>
-                        {% include 'includes/tarjetas_catalogo.html' with items=equipos tipo='equipo' unidad='característica' unidad_plural='características' only %}
-                    </div>
-                </div>
+        <div class="catalogo-pista" data-catalogo-pista>
+            <div class="catalogo-panel" id="panel-servicios" data-panel-catalogo="servicios">
+                {% include 'includes/tarjetas_servicios_producto.html' with items=servicios fotos_respaldo=fotos_respaldo_servicios intervalo=intervalo_servicios transicion=transicion_servicios es_administrador_sitio=es_administrador_sitio only %}
+            </div>
+            <div class="catalogo-panel" id="equipos" data-panel-catalogo="equipos" hidden>
+                {% include 'includes/tarjetas_catalogo.html' with items=equipos tipo='equipo' unidad='característica' unidad_plural='características' only %}
             </div>
         </div>
     </div>

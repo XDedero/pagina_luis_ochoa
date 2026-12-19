@@ -1,0 +1,118 @@
+<header class="galeria__cabecera">
+    <div class="servicio-modal__titulo-fila">
+        <div>
+            <p class="rotulo">SACMIN SpA · Servicio</p>
+            <h2 id="galeria-titulo">{{ item.titulo }}</h2>
+        </div>
+        {% if es_administrador_sitio %}
+            <a class="boton editor__boton servicio-modal__admin-btn"
+                href="{% url 'configurar_especificaciones_servicio' item.pk %}">
+                <span aria-hidden="true">&#9881;&#xfe0e;</span> Configurar campos clave/valor
+            </a>
+        {% endif %}
+    </div>
+    {% if item.resumen_corto %}
+        <p class="servicio-modal__resumen">{{ item.resumen_corto }}</p>
+    {% endif %}
+</header>
+<div class="servicio-modal">
+    <div class="servicio-modal__galeria" data-modal-carrusel>
+        {% if fotos %}
+            <div class="servicio-modal__visor">
+                {% for foto in fotos %}
+                    <div class="servicio-modal__diapositiva" data-modal-slide{% if not forloop.first %} hidden{% endif %}>
+                        <button class="galeria__ampliar servicio-modal__ampliar" type="button" data-ampliar
+                            aria-label="Ampliar {{ foto.titulo|default:item.titulo }}" aria-haspopup="dialog" aria-controls="visor-imagen">
+                            <span class="galeria__marco servicio-modal__marco">
+                                <img class="galeria__imagen" src="{{ foto.url_imagen }}" alt="{{ foto.titulo|default:item.titulo }}"
+                                    width="{{ foto.ancho }}" height="{{ foto.alto }}" loading="lazy" decoding="async">
+                            </span>
+                            <span class="galeria__pie servicio-modal__pie">
+                                <span>
+                                    <strong class="galeria__titulo-foto">{{ foto.titulo|default:item.titulo }}</strong>
+                                    {% if foto.subtitulo %}
+                                        <small class="servicio-modal__subtitulo">{{ foto.subtitulo }}</small>
+                                    {% endif %}
+                                </span>
+                                <span class="galeria__icono-ampliar" aria-hidden="true">&nearr;</span>
+                            </span>
+                        </button>
+                    </div>
+                {% endfor %}
+                {% if fotos|length > 1 %}
+                    <button class="servicio-modal__control servicio-modal__control--prev" type="button" data-modal-prev aria-label="Imagen anterior">&#8249;</button>
+                    <button class="servicio-modal__control servicio-modal__control--next" type="button" data-modal-next aria-label="Imagen siguiente">&#8250;</button>
+                {% endif %}
+            </div>
+            {% if fotos|length > 1 %}
+                <div class="servicio-modal__indicadores" data-modal-indicadores>
+                    {% for foto in fotos %}
+                        <button class="servicio-modal__punto{% if forloop.first %} es-activo{% endif %}"
+                            type="button" data-modal-ir="{{ forloop.counter0 }}"
+                            aria-label="Ver imagen {{ forloop.counter }}: {{ foto.titulo|default:item.titulo }}"></button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="servicio-modal__vacio">
+                <span>SACMIN SpA · Imágenes del servicio</span>
+                <p>{{ item.titulo }}</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="servicio-modal__contenido">
+        <article class="servicio servicio--modal" data-contenedor-detalles>
+            <div class="servicio__cabecera">
+                <div class="servicio__titulo-grupo">
+                    <h3>{{ item.titulo }}</h3>
+                </div>
+                <span class="servicio__contador">{{ total }} {% if total == 1 %}característica{% else %}características{% endif %}</span>
+            </div>
+            <ul class="servicio__lista servicio__lista--malla{% if total == 4 %} servicio__lista--cuadrado{% elif total == 1 %} servicio__lista--una{% endif %}">
+                {% for detalle in item.detalles.all %}
+                    <li class="servicio__item servicio__item--modal"{% if forloop.counter > 4 %} data-caracteristica-extra hidden{% endif %}>
+                        <h4>{{ detalle.titulo }}</h4>
+                        <p>{{ detalle.descripcion|linebreaksbr }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if total > 4 %}
+                {% with restantes=total|add:"-4" %}
+                <button class="servicio__alternar" type="button" data-alternar-detalles data-restantes="{{ restantes }}" aria-expanded="false">
+                    <span data-alternar-texto>Ver {{ restantes }} más</span>
+                    <span class="servicio__alternar-icono" aria-hidden="true">&#9662;</span>
+                </button>
+                {% endwith %}
+            {% endif %}
+        </article>
+
+        {% if item.especificaciones.all or es_administrador_sitio %}
+            <section class="servicio-especificaciones" aria-label="Características técnicas">
+                <div class="servicio-especificaciones__cabecera">
+                    <h3>Características técnicas</h3>
+                    {% if es_administrador_sitio %}
+                        <a class="boton-configuracion"
+                            href="{% url 'configurar_especificaciones_servicio' item.pk %}"
+                            aria-label="Agregar o editar características técnicas de {{ item.titulo }}"
+                            title="Agregar o editar campos clave/valor">
+                            <span aria-hidden="true">&#9881;&#xfe0e;</span>
+                        </a>
+                    {% endif %}
+                </div>
+                {% if item.especificaciones.all %}
+                    <dl class="servicio-especificaciones__lista">
+                        {% for spec in item.especificaciones.all %}
+                            <div class="servicio-especificaciones__fila">
+                                <dt>{{ spec.clave }}</dt>
+                                <dd>{{ spec.valor }}</dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% else %}
+                    <p class="servicio-especificaciones__vacio">Aún no hay campos técnicos clave/valor cargados. Usa el botón de configuración para agregarlos.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+</div>

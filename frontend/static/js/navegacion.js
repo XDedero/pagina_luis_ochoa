@@ -91,7 +91,7 @@ function desplazarASeccion(idSeccion, comportamiento) {
         return false;
     }
     if (idSeccion === 'equipos') {
-        seccion.closest('[data-catalogo-seccion]')?.dispatchEvent(
+        seccion.closest('[data-catalogo-seccion], [data-conmutador-seccion]')?.dispatchEvent(
             new CustomEvent('sacmin:abrir-catalogo', { detail: { panel: 'equipos' } }),
         );
     }

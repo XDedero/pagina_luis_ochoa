@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block edicion_head %}
-    {% if detalles or campos or fotos_carrusel %}
+    {% if detalles or campos or especificaciones or fotos_carrusel %}
         <script src="{% static 'js/editor.js' %}?v=2" defer></script>
     {% endif %}
     {% if form_paleta %}
@@ -86,8 +86,10 @@
                 <p class="formulario__confirmacion" role="status">{{ mensaje }}</p>
             {% endfor %}
         {% endif %}
-        {{ form.non_field_errors }}
-        {% include 'edicion/campos.html' with formulario=form %}
+        {% if form %}
+            {{ form.non_field_errors }}
+            {% include 'edicion/campos.html' with formulario=form %}
+        {% endif %}
 
         {% if detalles %}
             <div class="editor__grupo" data-formset data-prefijo="{{ detalles.prefix }}" data-minimo="{{ detalles.min_num }}">
@@ -107,6 +109,24 @@
                     {% include 'edicion/detalle.html' with fila=plantilla_detalle fotos=plantilla_fotos %}
                 </template>
                 <button class="boton editor__boton" type="button" data-agregar>+ Agregar {{ subelemento }}</button>
+            </div>
+        {% endif %}
+
+        {% if especificaciones %}
+            <div class="editor__grupo" data-formset data-prefijo="{{ especificaciones.prefix }}" data-minimo="{{ especificaciones.min_num }}">
+                <h2>Características técnicas (clave y valor)</h2>
+                <p class="editor__ayuda">Agrega campos clave y valor específicos para describir este servicio.</p>
+                {{ especificaciones.management_form }}
+                {{ especificaciones.non_form_errors }}
+                <div class="editor__filas" data-filas>
+                    {% for fila in especificaciones %}
+                        {% include 'edicion/fila.html' with etiqueta='Campo técnico' %}
+                    {% endfor %}
+                </div>
+                <template data-fila-nueva>
+                    {% include 'edicion/fila.html' with fila=especificaciones.empty_form etiqueta='Campo técnico' %}
+                </template>
+                <button class="boton editor__boton" type="button" data-agregar>+ Agregar campo clave/valor</button>
             </div>
         {% endif %}
 

@@ -12,15 +12,23 @@ from .forms import CredencialesForm, Usuario
 from .imagenes import optimizar_imagen_webp
 from .models import (
     AdministradorSitio, CampoEmpresa, CarruselSeccion, CorreoCuenta, DatosEmpresa,
-    DetalleCatalogo, EntradaCatalogo, FotoCarrusel, FotoCatalogo, RespuestaSolicitud,
+    DetalleCatalogo, EntradaCatalogo, EspecificacionServicio, FotoCarrusel, FotoCatalogo,
+    RespuestaSolicitud,
 )
 
 
 class ServicioForm(forms.ModelForm):
     class Meta:
         model = EntradaCatalogo
-        fields = ['titulo']
-        labels = {'titulo': 'Nombre del servicio'}
+        fields = ['titulo', 'descripcion']
+        labels = {
+            'titulo': 'Nombre del servicio',
+            'descripcion': 'Breve descripción del servicio',
+        }
+        widgets = {'descripcion': forms.Textarea(attrs={'rows': 3})}
+        help_texts = {
+            'descripcion': 'Resumen visible en la tarjeta del servicio antes de abrir sus detalles.',
+        }
 
 
 class EquipoForm(forms.ModelForm):
@@ -151,6 +159,9 @@ FotosFormSet = inlineformset_factory(
 )
 CamposEmpresaFormSet = inlineformset_factory(
     DatosEmpresa, CampoEmpresa, fields=['etiqueta', 'valor'], formset=FilasObligatorias, extra=0,
+)
+EspecificacionesServicioFormSet = inlineformset_factory(
+    EntradaCatalogo, EspecificacionServicio, fields=['clave', 'valor'], formset=FilasObligatorias, extra=0,
 )
 FotosCarruselFormSet = inlineformset_factory(
     CarruselSeccion, FotoCarrusel, form=FotoCarruselForm, formset=FilasObligatorias,

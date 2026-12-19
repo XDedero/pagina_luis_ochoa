@@ -64,26 +64,30 @@ class EdicionTests(TestCase):
 
         self.client.force_login(self.admin)
         inicio = self.client.get(reverse('inicio'))
-        self.assertContains(inicio, 'class="boton-configuracion"', count=10)
+        self.assertContains(inicio, 'class="boton-configuracion"', count=11)
+        self.assertContains(inicio, 'class="boton-configuracion servicio-producto__config"', count=2)
         self.assertContains(inicio, reverse('configurar_cuenta'))
         self.assertContains(inicio, reverse('buzon_mensajes'))
         html_inicio = inicio.content.decode('utf-8')
         self.assertNotIn('id="equipos" aria-labelledby="titulo-equipos"', html_inicio)
+        self.assertNotIn('id="catalogo-servicios"', html_inicio)
         self.assertLess(html_inicio.index('#sobre-nosotros'), html_inicio.index('#servicios'))
         self.assertLess(html_inicio.index('#servicios'), html_inicio.index('#proyectos'))
         self.assertLess(html_inicio.index('id="sobre-nosotros"'), html_inicio.index('id="carrusel-sobre-nosotros"'))
         self.assertLess(html_inicio.index('id="carrusel-sobre-nosotros"'), html_inicio.index('id="catalogo-sobre-nosotros"'))
         self.assertLess(html_inicio.index('id="catalogo-sobre-nosotros"'), html_inicio.index('ficha-empresa--tarjetas'))
         self.assertLess(html_inicio.index('ficha-empresa--tarjetas'), html_inicio.index('id="servicios"'))
-        self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('id="catalogo-servicios"'))
-        self.assertLess(html_inicio.index('id="catalogo-servicios"'), html_inicio.index('id="equipos"'))
+        self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('servicios-productos'))
+        self.assertLess(html_inicio.index('servicios-productos'), html_inicio.index('id="equipos"'))
         self.assertLess(html_inicio.index('id="equipos"'), html_inicio.index('id="proyectos"'))
         self.assertLess(html_inicio.index('id="proyectos"'), html_inicio.index('id="contacto"'))
+        bloque_servicios = html_inicio[html_inicio.index('id="servicios"'):html_inicio.index('id="proyectos"')]
+        self.assertNotIn('carrusel-seccion__barra', bloque_servicios)
         self.assertIn('data-catalogo-seccion', html_inicio)
         self.assertIn('data-catalogo-desplegable aria-hidden="true"', html_inicio)
         self.assertIn('data-catalogo-hoja', html_inicio)
         self.assertIn('data-alternar-catalogo', html_inicio)
-        self.assertLess(html_inicio.index('id="catalogo-servicios"'), html_inicio.index('data-alternar-catalogo'))
+        self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('data-alternar-catalogo'))
         self.assertLess(html_inicio.index('data-alternar-catalogo'), html_inicio.index('data-panel-catalogo="servicios">'))
         self.assertLess(html_inicio.index('data-panel-catalogo="servicios">'), html_inicio.index('id="equipos" data-panel-catalogo="equipos" hidden'))
         self.assertLess(html_inicio.index('data-alternar-catalogo'), html_inicio.index('id="proyectos"'))
@@ -567,8 +571,8 @@ class EdicionTests(TestCase):
         respuesta = self.client.get(reverse('inicio'))
         self.assertEqual(respuesta.status_code, 200)
         html = respuesta.content.decode('utf-8')
+        self.assertIn('class="servicios-productos catalogo--tres-columnas"', html)
         self.assertIn('class="servicios catalogo--cuatro-columnas"', html)
-        self.assertIn('class="servicios catalogo--tres-columnas"', html)
         self.assertIn('class="proyectos catalogo--cuatro-columnas"', html)
 
         posiciones = [html.index(titulo) for titulo in (
@@ -585,12 +589,12 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=19', html_uno)
+        self.assertIn('portada.css?v=20', html_uno)
         self.assertIn('carruseles.css?v=13', html_uno)
         self.assertIn('nav.css?v=15', html_uno)
-        self.assertIn('navegacion.js?v=4', html_uno)
-        self.assertIn('carruseles.js?v=10', html_uno)
-        self.assertIn('galeria.js?v=3', html_uno)
+        self.assertIn('navegacion.js?v=5', html_uno)
+        self.assertIn('carruseles.js?v=11', html_uno)
+        self.assertIn('galeria.js?v=4', html_uno)
 
         raiz = Path(__file__).resolve().parent.parent
         css_nav = (raiz / 'frontend' / 'static' / 'css' / 'nav.css').read_text(encoding='utf-8')
@@ -607,6 +611,10 @@ class EdicionTests(TestCase):
 
         css_portada = (raiz / 'frontend' / 'static' / 'css' / 'portada.css').read_text(encoding='utf-8')
         self.assertIn('margin-inline: clamp(1rem, 3vw, 3rem) auto;', css_portada)
+        self.assertIn('.servicio-producto {', css_portada)
+        self.assertIn('.servicio-modal {', css_portada)
+        self.assertIn('.servicio__lista--malla {', css_portada)
+        self.assertIn('.servicio-especificaciones {', css_portada)
         self.assertNotIn('.ficha:focus-within', css_portada)
         self.assertIn('.ficha:hover :is(h3, h4, p, .proyecto__cliente)', css_portada)
         self.assertIn('transform: translateY(-6px) scale(1.05);', css_portada)
@@ -622,12 +630,14 @@ class EdicionTests(TestCase):
         js_carruseles = (raiz / 'frontend' / 'static' / 'js' / 'carruseles.js').read_text(encoding='utf-8')
         self.assertNotIn('pointerenter', js_carruseles)
         self.assertIn('conectarConmutadorCatalogo', js_carruseles)
+        js_galeria = (raiz / 'frontend' / 'static' / 'js' / 'galeria.js').read_text(encoding='utf-8')
+        self.assertIn('iniciarCarruselModal', js_galeria)
 
     def test_oculta_caracteristicas_desde_la_cuarta_y_muestra_boton_desplegable_en_los_tres_catalogos(self):
-        for tipo in (
-            EntradaCatalogo.Tipo.SERVICIO,
-            EntradaCatalogo.Tipo.EQUIPO,
-            EntradaCatalogo.Tipo.PROYECTO,
+        for tipo, total_detalles in (
+            (EntradaCatalogo.Tipo.SERVICIO, 4),
+            (EntradaCatalogo.Tipo.EQUIPO, 4),
+            (EntradaCatalogo.Tipo.PROYECTO, 4),
         ):
             entrada = EntradaCatalogo.objects.create(
                 tipo=tipo,
@@ -636,7 +646,7 @@ class EdicionTests(TestCase):
                 cliente='Cliente prueba',
                 descripcion='Descripción prueba.',
             )
-            for indice in range(4):
+            for indice in range(total_detalles):
                 DetalleCatalogo.objects.create(
                     entrada=entrada,
                     titulo=f'Ítem {tipo} {indice + 1}',
@@ -644,6 +654,45 @@ class EdicionTests(TestCase):
                 )
 
         html = self.client.get(reverse('inicio')).content.decode('utf-8')
-        self.assertEqual(html.count('data-alternar-detalles data-restantes="1"'), 3)
-        self.assertEqual(html.count('data-caracteristica-extra hidden'), 3)
+        self.assertIn('servicio__lista--cuadrado', html)
+        self.assertEqual(html.count('data-alternar-detalles data-restantes="1"'), 2)
+        self.assertEqual(html.count('data-caracteristica-extra hidden'), 2)
         self.assertIn('Ver 1 más', html)
+
+    def test_administrador_configura_campos_clave_valor_y_descripcion_de_servicio(self):
+        servicio = EntradaCatalogo.objects.filter(tipo=EntradaCatalogo.Tipo.SERVICIO).first()
+        ruta = reverse('configurar_especificaciones_servicio', args=[servicio.pk])
+        self.assertEqual(self.client.get(ruta).status_code, 403)
+        self.client.force_login(self.normal)
+        self.assertEqual(self.client.get(ruta).status_code, 403)
+
+        self.client.force_login(self.admin)
+        cliente_csrf = Client(enforce_csrf_checks=True)
+        cliente_csrf.force_login(self.admin)
+        self.assertEqual(cliente_csrf.post(ruta, {}).status_code, 403)
+
+        formulario = self.client.get(ruta)
+        self.assertContains(formulario, 'Características técnicas (clave y valor)')
+        self.assertContains(formulario, 'Agregar campo clave/valor')
+
+        datos_specs = {
+            'especificaciones-TOTAL_FORMS': 2,
+            'especificaciones-INITIAL_FORMS': 0,
+            'especificaciones-0-clave': 'Tensión nominal',
+            'especificaciones-0-valor': '1 V a 1000 V CA/CC',
+            'especificaciones-1-clave': 'Instrumento',
+            'especificaciones-1-valor': 'Fluke 435-II',
+        }
+        self.assertRedirects(self.client.post(ruta, datos_specs), '/#servicios')
+
+        ruta_editar = reverse('editar_catalogo', args=['servicio', servicio.pk])
+        form_editar = self.client.get(ruta_editar)
+        self.assertContains(form_editar, 'Breve descripción del servicio')
+        self.assertContains(form_editar, 'Tensión nominal')
+
+        visitante = Client()
+        portada = visitante.get(reverse('inicio'))
+        self.assertContains(portada, 'Tensión nominal')
+        self.assertContains(portada, '1 V a 1000 V CA/CC')
+        self.assertContains(portada, 'Fluke 435-II')
+        self.assertNotContains(portada, ruta)

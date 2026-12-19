@@ -213,6 +213,47 @@ class EntradaCatalogo(models.Model):
     def __str__(self):
         return self.titulo
 
+    @property
+    def resumen_corto(self):
+        texto = (self.descripcion or '').strip()
+        if texto:
+            return texto
+        detalles = list(self.detalles.all())
+        if not detalles:
+            return ''
+        titulos = ', '.join(detalle.titulo for detalle in detalles[:3])
+        if len(detalles) > 3:
+            return f'Incluye {titulos} y {len(detalles) - 3} más.'
+        return f'Incluye {titulos}.'
+
+    @property
+    def fotos_servicio(self):
+        fotos = []
+        for detalle in self.detalles.all():
+            for foto in detalle.fotos.all():
+                if foto.ancho and foto.archivo:
+                    fotos.append({
+                        'url_imagen': foto.url_imagen,
+                        'titulo': foto.titulo,
+                        'ancho': foto.ancho,
+                        'alto': foto.alto,
+                        'subtitulo': detalle.titulo,
+                    })
+        return fotos
+
+
+class EspecificacionServicio(models.Model):
+    entrada = models.ForeignKey(
+        EntradaCatalogo,
+        on_delete=models.CASCADE,
+        related_name='especificaciones',
+    )
+    clave = models.CharField('Clave', max_length=120)
+    valor = models.CharField('Valor', max_length=300)
+
+    class Meta:
+        ordering = ['pk']
+
 
 class DetalleCatalogo(models.Model):
     entrada = models.ForeignKey(EntradaCatalogo, on_delete=models.CASCADE, related_name='detalles')
