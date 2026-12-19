@@ -71,7 +71,10 @@ class EdicionTests(TestCase):
         self.assertNotIn('id="equipos" aria-labelledby="titulo-equipos"', html_inicio)
         self.assertLess(html_inicio.index('#sobre-nosotros'), html_inicio.index('#servicios'))
         self.assertLess(html_inicio.index('#servicios'), html_inicio.index('#proyectos'))
-        self.assertLess(html_inicio.index('id="sobre-nosotros"'), html_inicio.index('id="servicios"'))
+        self.assertLess(html_inicio.index('id="sobre-nosotros"'), html_inicio.index('id="carrusel-sobre-nosotros"'))
+        self.assertLess(html_inicio.index('id="carrusel-sobre-nosotros"'), html_inicio.index('id="catalogo-sobre-nosotros"'))
+        self.assertLess(html_inicio.index('id="catalogo-sobre-nosotros"'), html_inicio.index('ficha-empresa--tarjetas'))
+        self.assertLess(html_inicio.index('ficha-empresa--tarjetas'), html_inicio.index('id="servicios"'))
         self.assertLess(html_inicio.index('id="servicios"'), html_inicio.index('id="catalogo-servicios"'))
         self.assertLess(html_inicio.index('id="catalogo-servicios"'), html_inicio.index('id="equipos"'))
         self.assertLess(html_inicio.index('id="equipos"'), html_inicio.index('id="proyectos"'))
@@ -417,8 +420,7 @@ class EdicionTests(TestCase):
                 foto = carrusel.fotos.first()
                 portada = visitante.get(reverse('inicio'))
                 self.assertContains(portada, f'id="carrusel-{seccion}"')
-                if seccion in ('servicios', 'proyectos'):
-                    self.assertContains(portada, 'data-carrusel-compacto')
+                self.assertContains(portada, 'data-carrusel-compacto')
                 self.assertContains(portada, f'data-intervalo="{milisegundos}"')
                 self.assertContains(portada, f'data-duracion-transicion="{transicion_ms}"')
                 self.assertContains(portada, foto.url_imagen)
@@ -584,10 +586,10 @@ class EdicionTests(TestCase):
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
         self.assertIn('portada.css?v=19', html_uno)
-        self.assertIn('carruseles.css?v=12', html_uno)
+        self.assertIn('carruseles.css?v=13', html_uno)
         self.assertIn('nav.css?v=15', html_uno)
         self.assertIn('navegacion.js?v=4', html_uno)
-        self.assertIn('carruseles.js?v=9', html_uno)
+        self.assertIn('carruseles.js?v=10', html_uno)
         self.assertIn('galeria.js?v=3', html_uno)
 
         raiz = Path(__file__).resolve().parent.parent
@@ -596,9 +598,10 @@ class EdicionTests(TestCase):
 
         css_carruseles = (raiz / 'frontend' / 'static' / 'css' / 'carruseles.css').read_text(encoding='utf-8')
         self.assertIn('.carrusel-seccion {\n    position: relative;', css_carruseles)
-        self.assertIn('grid-template-rows: var(--altura-desplegable, 0px) auto var(--altura-contenido, auto);', css_carruseles)
-        self.assertIn('grid-template-rows: auto auto 0px;', css_carruseles)
-        self.assertIn('grid-row: 2;', css_carruseles)
+        self.assertIn('grid-template-rows: auto var(--altura-seccion, auto);', css_carruseles)
+        self.assertIn('grid-row: 1;', css_carruseles)
+        self.assertIn('.panel-seccion--nosotros {', css_carruseles)
+        self.assertIn('.ficha-empresa--tarjetas {', css_carruseles)
         self.assertIn('grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);', css_carruseles)
         self.assertIn('transform: translateX(clamp(0.75rem, 2.25vw, 2.5rem));', css_carruseles)
 
@@ -617,7 +620,7 @@ class EdicionTests(TestCase):
         self.assertIn("detail: { panel: 'equipos' }", js_navegacion)
 
         js_carruseles = (raiz / 'frontend' / 'static' / 'js' / 'carruseles.js').read_text(encoding='utf-8')
-        self.assertIn('retardoHoverCortina', js_carruseles)
+        self.assertNotIn('pointerenter', js_carruseles)
         self.assertIn('conectarConmutadorCatalogo', js_carruseles)
 
     def test_oculta_caracteristicas_desde_la_cuarta_y_muestra_boton_desplegable_en_los_tres_catalogos(self):

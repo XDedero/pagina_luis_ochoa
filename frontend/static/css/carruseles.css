@@ -2,7 +2,7 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--altura-desplegable, 0px) auto var(--altura-contenido, auto);
+    grid-template-rows: auto var(--altura-seccion, auto);
     isolation: isolate;
     overflow: hidden;
     overflow: clip;
@@ -10,13 +10,12 @@
 
 .carrusel-seccion--abierta {
     overflow: visible;
-    grid-template-rows: auto auto 0px;
 }
 
 .carrusel-seccion__barra {
     position: relative;
     z-index: 2;
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 1;
     display: grid;
     box-sizing: border-box;
@@ -79,7 +78,7 @@
 }
 
 .carrusel-seccion__contenido {
-    grid-area: 3 / 1;
+    grid-area: 2 / 1;
     min-width: 0;
     align-self: start;
     min-height: 0;
@@ -96,7 +95,7 @@
 }
 
 .carrusel-seccion__catalogo {
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
     position: relative;
     z-index: 1;
     min-width: 0;
@@ -370,16 +369,76 @@
     transform: translateX(calc(-100% * (1 - var(--avance-panel, 0))));
 }
 
+.panel-seccion--nosotros {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: center;
+}
+
+.panel-seccion__carrusel--nosotros .carrusel-compacto__ventana {
+    aspect-ratio: 16 / 11;
+}
+
+.ficha-empresa--tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ficha-empresa--tarjetas .ficha-empresa__dato {
+    padding: 1.25rem 1.4rem;
+    border: 1px solid var(--borde, #1e2738);
+    border-radius: 1rem;
+    background: var(--superficie, #101521);
+    box-shadow: 0 10px 28px rgb(0 0 0 / 24%);
+    transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.ficha-empresa--tarjetas .ficha-empresa__dato + .ficha-empresa__dato {
+    border-top: 1px solid var(--borde, #1e2738);
+}
+
+.ficha-empresa--tarjetas .ficha-empresa__dato:hover {
+    transform: translateY(-4px) scale(1.02);
+    border-color: rgb(var(--acento-rgb, 245 158 11) / 55%);
+    background: var(--ficha-hover-fondo, #1a2338);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 35%), 0 0 18px rgb(var(--acento-rgb, 245 158 11) / 14%);
+}
+
+.ficha-empresa--tarjetas .ficha-empresa__dato:hover dt,
+.ficha-empresa--tarjetas .ficha-empresa__dato:hover dd {
+    color: var(--ficha-hover-enfasis, var(--ambar, #fbbf24));
+}
+
+.ficha-empresa--tarjetas dd {
+    font-size: 1.05rem;
+    line-height: 1.45;
+}
+
 @media (min-width: 56rem) {
     .panel-seccion__carrusel {
         justify-self: end;
         width: min(100%, 44rem);
         transform: translateX(clamp(0.75rem, 2.25vw, 2.5rem));
     }
+
+    .panel-seccion__carrusel--nosotros {
+        width: min(100%, 48rem);
+        transform: translateX(clamp(1.25rem, 3.25vw, 3.75rem));
+    }
+
+    .panel-seccion__carrusel--nosotros .carrusel-compacto__ventana {
+        min-height: clamp(19rem, 34vw, 27rem);
+    }
 }
 
 @media not all and (min-width: 56rem) {
-    .panel-seccion {
+    .panel-seccion,
+    .panel-seccion--nosotros {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -391,12 +450,11 @@
 .carrusel-seccion__visor {
     --parte-oculta: calc(1 - var(--avance-cortina, 0));
 
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
     position: relative;
     z-index: 1;
     min-width: 0;
     min-height: 0;
-    height: 100%;
     overflow: hidden;
     visibility: hidden;
     pointer-events: none;
@@ -410,12 +468,13 @@
     pointer-events: auto;
 }
 
-.carrusel-seccion--abierta .carrusel-seccion__visor {
-    height: var(--altura-ventana, 0px);
+.carrusel-seccion__visor::before,
+.carrusel-seccion__ventana {
+    position: absolute;
+    transform: translateY(calc(-100% * var(--parte-oculta)));
 }
 
 .carrusel-seccion__visor::before {
-    position: absolute;
     inset: 0;
     background-color: var(--carrusel-fondo, var(--carbon, #080b12));
     background-image:
@@ -426,11 +485,9 @@
 }
 
 .carrusel-seccion__ventana {
-    position: absolute;
     inset: 0 0 auto;
     height: var(--altura-ventana, 0px);
     overflow: hidden;
-    transform: translateY(calc(-100% * var(--parte-oculta, 1)));
 }
 
 .carrusel-seccion__ventana picture {
@@ -457,9 +514,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .carrusel-seccion__visor::before,
     .carrusel-seccion__ventana,
     .carrusel-seccion__hoja {
         transform: none;
+        clip-path: inset(0 0 calc(100% * var(--parte-oculta)) 0);
+    }
+
+    .carrusel-seccion__catalogo[data-abierto] > .carrusel-seccion__hoja {
+        clip-path: none;
     }
 
     .carrusel-seccion__ventana img {
@@ -469,6 +532,7 @@
     .carrusel-seccion__barra,
     .carrusel-seccion__flecha,
     .carrusel-compacto__punto,
+    .ficha-empresa--tarjetas .ficha-empresa__dato,
     .boton-cambio-catalogo,
     .boton-cambio-catalogo__flecha {
         transition: none;

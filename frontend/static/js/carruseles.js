@@ -1,5 +1,4 @@
-const duracionCortina = 1200;
-const retardoHoverCortina = 550;
+const duracionCortina = 900;
 
 function crearDeslizadorImagenes(ventana, alCambiarAltura) {
     const fotos = [...ventana.querySelectorAll('picture')];
@@ -156,18 +155,12 @@ function conectarCortina({seccion, barra, panelDesplegable, contenido, onMedir, 
     let avanceCortina = 0;
     let destinoCortina = 0;
     let fotogramaCortina = null;
-    let esperaHover = null;
-
-    function cancelarEsperaHover() {
-        clearTimeout(esperaHover);
-        esperaHover = null;
-    }
 
     function abierto() {
         return barra.getAttribute('aria-expanded') === 'true';
     }
 
-    function moverCortina(destino, terminar, alProgresar) {
+    function moverCortina(destino, terminar) {
         if (fotogramaCortina !== null) {
             cancelAnimationFrame(fotogramaCortina);
             fotogramaCortina = null;
@@ -186,7 +179,6 @@ function conectarCortina({seccion, barra, panelDesplegable, contenido, onMedir, 
             avanceCortina = origen + (destino - origen) * avance;
             panelDesplegable.style.setProperty('--avance-cortina', avanceCortina);
             onMedir(avanceCortina);
-            alProgresar?.(avanceCortina);
 
             if (proporcion < 1) {
                 fotogramaCortina = requestAnimationFrame(dibujar);
@@ -208,7 +200,6 @@ function conectarCortina({seccion, barra, panelDesplegable, contenido, onMedir, 
     }
 
     function desplegar(inmediato = false) {
-        cancelarEsperaHover();
         if (destinoCortina === 1 && !inmediato) return;
         onMedir(avanceCortina);
         panelDesplegable.dataset.desplegado = '';
@@ -227,59 +218,19 @@ function conectarCortina({seccion, barra, panelDesplegable, contenido, onMedir, 
     }
 
     function cerrar() {
-        cancelarEsperaHover();
         if (destinoCortina === 0) return;
-        const estabaAbierto = abierto();
-        const topSeccionInicial = seccion.getBoundingClientRect().top;
-        const scrollInicial = window.scrollY;
-        const encabezado = document.querySelector('.site-header');
-        const altoEncabezado = encabezado && getComputedStyle(encabezado).position === 'sticky'
-            ? encabezado.getBoundingClientRect().height
-            : 0;
-        const seguirArriba = estabaAbierto && topSeccionInicial < altoEncabezado + 16;
-        const scrollDestino = seguirArriba
-            ? Math.max(0, scrollInicial + topSeccionInicial - altoEncabezado - 16)
-            : null;
-
         barra.setAttribute('aria-expanded', 'false');
         panelDesplegable.setAttribute('aria-hidden', 'true');
         contenido.inert = false;
         onCerrar?.(false);
-        moverCortina(
-            0,
-            () => {
-                delete panelDesplegable.dataset.desplegado;
-                onMedir(0);
-                onCerrar?.(true);
-                if (scrollDestino !== null) {
-                    window.scrollTo({ top: scrollDestino, behavior: 'instant' });
-                }
-            },
-            avance => {
-                if (scrollDestino !== null) {
-                    window.scrollTo({
-                        top: scrollDestino + (scrollInicial - scrollDestino) * avance,
-                        behavior: 'instant',
-                    });
-                }
-            },
-        );
+        moverCortina(0, () => {
+            delete panelDesplegable.dataset.desplegado;
+            onMedir(0);
+            onCerrar?.(true);
+        });
     }
 
-    barra.addEventListener('pointerenter', evento => {
-        if (evento.pointerType === 'touch' || destinoCortina === 1) return;
-        cancelarEsperaHover();
-        esperaHover = setTimeout(() => {
-            esperaHover = null;
-            desplegar();
-        }, retardoHoverCortina);
-    });
-    barra.addEventListener('pointerleave', evento => {
-        if (evento.pointerType === 'touch') return;
-        cancelarEsperaHover();
-    });
     barra.addEventListener('click', () => {
-        cancelarEsperaHover();
         if (destinoCortina === 1) cerrar();
         else desplegar();
     });
@@ -315,22 +266,19 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
         const alturaVentana = deslizador.alturaInterpolada(anchoSeccion, alturaDisponible);
         visor.style.setProperty('--altura-ventana', `${alturaVentana}px`);
 
-        // El contenido conserva su altura natural abajo mientras no está abierto.
-        if (avanceCortina === 0 || (avanceCortina >= 1 && seccion.classList.contains('carrusel-seccion--abierta'))) {
-            seccion.style.removeProperty('--altura-desplegable');
-            seccion.style.removeProperty('--altura-contenido');
+        // El contenido conserva su altura natural aunque la fila del carrusel cambie.
+        if (avanceCortina === 0) {
+            seccion.style.removeProperty('--altura-seccion');
         } else {
-            seccion.style.setProperty('--altura-desplegable', `${alturaVentana * avanceCortina}px`);
-            seccion.style.setProperty('--altura-contenido', `${alturaContenido * (1 - avanceCortina)}px`);
+            const alturaFila = alturaContenido + (alturaVentana - alturaContenido) * avanceCortina;
+            seccion.style.setProperty('--altura-seccion', `${alturaFila}px`);
         }
     }
 
     function medirSeccion(avanceCortina = cortina?.avance ?? 0) {
         const medidasBarra = barra.getBoundingClientRect();
         anchoSeccion = medidasBarra.width;
-        if (avanceCortina === 0 && !seccion.classList.contains('carrusel-seccion--abierta')) {
-            alturaContenido = contenido.getBoundingClientRect().height;
-        }
+        alturaContenido = contenido.getBoundingClientRect().height;
         alturaDisponible = Math.max(1, window.innerHeight - 2 * medidasBarra.height);
         ajustarAlturas(avanceCortina);
     }
@@ -344,25 +292,10 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
             if (avance === 0) medirSeccion(0);
             else ajustarAlturas(avance);
         },
-        onFijar: () => {
-            seccion.classList.add('carrusel-seccion--abierta');
-            seccion.style.removeProperty('--altura-desplegable');
-            seccion.style.removeProperty('--altura-contenido');
-            deslizador.reanudar();
-        },
+        onFijar: () => deslizador.reanudar(),
         onCerrar: terminado => {
             deslizador.pausar();
-            if (!terminado) {
-                seccion.classList.remove('carrusel-seccion--abierta');
-                alturaContenido = contenido.getBoundingClientRect().height;
-                ajustarAlturas(cortina.avance);
-                if (cortina.avance === 0) {
-                    deslizador.preparar(0);
-                    deslizador.mostrar(0);
-                }
-            } else {
-                seccion.style.removeProperty('--altura-desplegable');
-                seccion.style.removeProperty('--altura-contenido');
+            if (!terminado && cortina.avance === 0) {
                 deslizador.preparar(0);
                 deslizador.mostrar(0);
             }
@@ -512,19 +445,17 @@ for (const seccion of document.querySelectorAll('[data-catalogo-seccion]')) {
 
     function medir(avance = 0) {
         if (avance >= 1 && catalogo.hasAttribute('data-abierto')) {
-            seccion.style.removeProperty('--altura-desplegable');
-            seccion.style.removeProperty('--altura-contenido');
+            seccion.style.removeProperty('--altura-seccion');
             return;
         }
         if (avance === 0) {
-            seccion.style.removeProperty('--altura-desplegable');
-            seccion.style.removeProperty('--altura-contenido');
+            seccion.style.removeProperty('--altura-seccion');
             alturaContenido = contenido.getBoundingClientRect().height;
             alturaCatalogo = hoja.getBoundingClientRect().height;
             return;
         }
-        seccion.style.setProperty('--altura-desplegable', `${alturaCatalogo * avance}px`);
-        seccion.style.setProperty('--altura-contenido', `${alturaContenido * (1 - avance)}px`);
+        const alturaFila = alturaContenido + (alturaCatalogo - alturaContenido) * avance;
+        seccion.style.setProperty('--altura-seccion', `${alturaFila}px`);
     }
 
     cortina = conectarCortina({
@@ -542,8 +473,7 @@ for (const seccion of document.querySelectorAll('[data-catalogo-seccion]')) {
         onFijar: () => {
             catalogo.dataset.abierto = '';
             seccion.classList.add('carrusel-seccion--abierta');
-            seccion.style.removeProperty('--altura-desplegable');
-            seccion.style.removeProperty('--altura-contenido');
+            seccion.style.removeProperty('--altura-seccion');
             deslizadorCompacto?.pausar();
         },
         onCerrar: terminado => {
@@ -554,8 +484,7 @@ for (const seccion of document.querySelectorAll('[data-catalogo-seccion]')) {
                 alturaContenido = contenido.getBoundingClientRect().height;
                 medir(cortina.avance);
             } else {
-                seccion.style.removeProperty('--altura-desplegable');
-                seccion.style.removeProperty('--altura-contenido');
+                seccion.style.removeProperty('--altura-seccion');
                 conmutador?.restablecer();
                 deslizadorCompacto?.reanudar();
             }
@@ -571,12 +500,8 @@ for (const seccion of document.querySelectorAll('[data-catalogo-seccion]')) {
     window.addEventListener('resize', () => medir(cortina.avance));
     if (window.ResizeObserver) {
         const observador = new ResizeObserver(() => {
-            if (cortina.abierto()) {
-                seccion.style.removeProperty('--altura-desplegable');
-                seccion.style.removeProperty('--altura-contenido');
-            } else {
-                medir(cortina.avance);
-            }
+            if (cortina.abierto()) seccion.style.removeProperty('--altura-seccion');
+            else medir(cortina.avance);
         });
         observador.observe(contenido);
         observador.observe(hoja);
