@@ -5,12 +5,12 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=18">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=19">
 <link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=8">
-<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=11">
+<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=12">
 <script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
 <script src="{% static 'js/galeria.js' %}?v=3" defer></script>
-<script src="{% static 'js/carruseles.js' %}?v=8" defer></script>
+<script src="{% static 'js/carruseles.js' %}?v=9" defer></script>
 {% if correo_usuario_enlazado %}
     <script src="{% static 'js/solicitud-whatsapp.js' %}" defer></script>
 {% endif %}
@@ -44,9 +44,35 @@
     </div>
 </section>
 
+<section class="carrusel-seccion" id="sobre-nosotros" aria-labelledby="titulo-nosotros" data-carrusel-seccion>
+    {% include 'carrusel/barra.html' with carrusel=carruseles.sobre_nosotros clave='sobre-nosotros' etiqueta='Sobre nosotros' only %}
+    <div class="seccion carrusel-seccion__contenido" data-carrusel-contenido>
+        <div class="contenedor dos-columnas">
+            <div class="nosotros">
+                <div class="titulo-configurable">
+                    <h2 id="titulo-nosotros">Sobre nosotros</h2>
+                    {% if es_administrador_sitio %}
+                        {% url 'configurar_datos' 'sobre-nosotros' as editar %}
+                        {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar Sobre nosotros' only %}
+                    {% endif %}
+                </div>
+                {{ empresa.descripcion|linebreaks }}
+            </div>
+            {% if empresa.campos.all %}
+                <dl class="ficha-empresa">
+                    {% for campo in empresa.campos.all %}
+                        <div><dt>{{ campo.etiqueta }}</dt><dd>{{ campo.valor }}</dd></div>
+                    {% endfor %}
+                </dl>
+            {% endif %}
+        </div>
+    </div>
+    {% include 'carrusel/visor.html' with carrusel=carruseles.sobre_nosotros clave='sobre-nosotros' only %}
+</section>
+
 <section class="carrusel-seccion carrusel-seccion--catalogo" id="servicios" aria-labelledby="titulo-servicios" data-catalogo-seccion>
     {% include 'carrusel/barra.html' with carrusel=carruseles.servicios clave='servicios' objetivo='catalogo-servicios' siempre_habilitada=True etiqueta='Servicios y equipos' etiqueta_accion='Desplegar servicios y equipos' only %}
-    <div class="seccion carrusel-seccion__contenido" data-carrusel-contenido>
+    <div class="seccion seccion--gris carrusel-seccion__contenido" data-carrusel-contenido>
         <div class="contenedor">
             <div class="panel-seccion">
                 <div class="panel-seccion__texto">
@@ -73,7 +99,7 @@
         </div>
     </div>
     <div class="carrusel-seccion__catalogo" id="catalogo-servicios" data-catalogo-desplegable aria-hidden="true">
-        <div class="seccion carrusel-seccion__hoja" data-catalogo-hoja>
+        <div class="seccion seccion--gris carrusel-seccion__hoja" data-catalogo-hoja>
             <div class="contenedor">
                 <div class="cabecera-seccion cabecera-seccion--conmutador" data-catalogo-conmutador>
                     <div class="cabecera-seccion__bloque" data-cabecera-panel="servicios">
@@ -116,7 +142,7 @@
 
 <section class="carrusel-seccion carrusel-seccion--catalogo" id="proyectos" aria-labelledby="titulo-proyectos" data-catalogo-seccion>
     {% include 'carrusel/barra.html' with carrusel=carruseles.proyectos clave='proyectos' objetivo='catalogo-proyectos' siempre_habilitada=True etiqueta='Proyectos' etiqueta_accion='Desplegar proyectos' only %}
-    <div class="seccion seccion--gris carrusel-seccion__contenido" data-carrusel-contenido>
+    <div class="seccion carrusel-seccion__contenido" data-carrusel-contenido>
         <div class="contenedor">
             <div class="panel-seccion">
                 <div class="panel-seccion__texto">
@@ -143,7 +169,7 @@
         </div>
     </div>
     <div class="carrusel-seccion__catalogo" id="catalogo-proyectos" data-catalogo-desplegable aria-hidden="true">
-        <div class="seccion seccion--gris carrusel-seccion__hoja" data-catalogo-hoja>
+        <div class="seccion carrusel-seccion__hoja" data-catalogo-hoja>
             <div class="contenedor">
                 <div class="cabecera-seccion">
                     <div class="titulo-configurable">
@@ -175,32 +201,6 @@
             </div>
         </div>
     </div>
-</section>
-
-<section class="carrusel-seccion" id="sobre-nosotros" aria-labelledby="titulo-nosotros" data-carrusel-seccion>
-    {% include 'carrusel/barra.html' with carrusel=carruseles.sobre_nosotros clave='sobre-nosotros' etiqueta='Sobre nosotros' only %}
-    <div class="seccion carrusel-seccion__contenido" data-carrusel-contenido>
-        <div class="contenedor dos-columnas">
-            <div class="nosotros">
-                <div class="titulo-configurable">
-                    <h2 id="titulo-nosotros">Sobre nosotros</h2>
-                    {% if es_administrador_sitio %}
-                        {% url 'configurar_datos' 'sobre-nosotros' as editar %}
-                        {% include 'edicion/tuerca.html' with enlace=editar etiqueta='Configurar Sobre nosotros' only %}
-                    {% endif %}
-                </div>
-                {{ empresa.descripcion|linebreaks }}
-            </div>
-            {% if empresa.campos.all %}
-                <dl class="ficha-empresa">
-                    {% for campo in empresa.campos.all %}
-                        <div><dt>{{ campo.etiqueta }}</dt><dd>{{ campo.valor }}</dd></div>
-                    {% endfor %}
-                </dl>
-            {% endif %}
-        </div>
-    </div>
-    {% include 'carrusel/visor.html' with carrusel=carruseles.sobre_nosotros clave='sobre-nosotros' only %}
 </section>
 
 <section class="seccion seccion--oscura" id="contacto" aria-labelledby="titulo-contacto">

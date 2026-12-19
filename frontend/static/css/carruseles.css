@@ -2,7 +2,7 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto var(--altura-seccion, auto);
+    grid-template-rows: var(--altura-desplegable, 0px) auto var(--altura-contenido, auto);
     isolation: isolate;
     overflow: hidden;
     overflow: clip;
@@ -10,12 +10,13 @@
 
 .carrusel-seccion--abierta {
     overflow: visible;
+    grid-template-rows: auto auto 0px;
 }
 
 .carrusel-seccion__barra {
     position: relative;
     z-index: 2;
-    grid-row: 1;
+    grid-row: 2;
     grid-column: 1;
     display: grid;
     box-sizing: border-box;
@@ -77,14 +78,9 @@
     transform: translateY(20%) rotate(225deg);
 }
 
-.carrusel-seccion__contenido,
-.carrusel-seccion__visor,
-.carrusel-seccion__catalogo {
-    grid-area: 2 / 1;
-    min-width: 0;
-}
-
 .carrusel-seccion__contenido {
+    grid-area: 3 / 1;
+    min-width: 0;
     align-self: start;
     min-height: 0;
     overflow: hidden;
@@ -94,14 +90,16 @@
     position: absolute;
     z-index: -1;
     inset: 0 0 auto;
+    max-height: 100%;
     visibility: hidden;
     pointer-events: none;
 }
 
 .carrusel-seccion__catalogo {
-    grid-area: 2 / 1;
+    grid-area: 1 / 1;
     position: relative;
     z-index: 1;
+    min-width: 0;
     min-height: 0;
     max-height: 0;
     overflow: hidden;
@@ -393,9 +391,12 @@
 .carrusel-seccion__visor {
     --parte-oculta: calc(1 - var(--avance-cortina, 0));
 
+    grid-area: 1 / 1;
     position: relative;
     z-index: 1;
+    min-width: 0;
     min-height: 0;
+    height: 100%;
     overflow: hidden;
     visibility: hidden;
     pointer-events: none;
@@ -409,13 +410,12 @@
     pointer-events: auto;
 }
 
-.carrusel-seccion__visor::before,
-.carrusel-seccion__ventana {
-    position: absolute;
-    transform: translateY(calc(-100% * var(--parte-oculta)));
+.carrusel-seccion--abierta .carrusel-seccion__visor {
+    height: var(--altura-ventana, 0px);
 }
 
 .carrusel-seccion__visor::before {
+    position: absolute;
     inset: 0;
     background-color: var(--carrusel-fondo, var(--carbon, #080b12));
     background-image:
@@ -426,9 +426,11 @@
 }
 
 .carrusel-seccion__ventana {
+    position: absolute;
     inset: 0 0 auto;
     height: var(--altura-ventana, 0px);
     overflow: hidden;
+    transform: translateY(calc(-100% * var(--parte-oculta, 1)));
 }
 
 .carrusel-seccion__ventana picture {
@@ -455,15 +457,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .carrusel-seccion__visor::before,
     .carrusel-seccion__ventana,
     .carrusel-seccion__hoja {
         transform: none;
-        clip-path: inset(0 0 calc(100% * var(--parte-oculta)) 0);
-    }
-
-    .carrusel-seccion__catalogo[data-abierto] > .carrusel-seccion__hoja {
-        clip-path: none;
     }
 
     .carrusel-seccion__ventana img {
