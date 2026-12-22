@@ -5,10 +5,8 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=21">
-<link rel="stylesheet" href="{% static 'css/barra-escalera.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=22">
 <link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=14">
-<script src="{% static 'js/barra-escalera.js' %}?v=3" defer></script>
 <script src="{% static 'js/galeria.js' %}?v=5" defer></script>
 <script src="{% static 'js/carruseles.js' %}?v=12" defer></script>
 {% if correo_usuario_enlazado %}
@@ -30,6 +28,9 @@
         <source type="image/webp" srcset="{% static 'img/motor-industrial.webp' %}">
         <img class="hero__imagen" src="{% static 'img/motor-industrial.jpg' %}" alt="" width="1536" height="1024" fetchpriority="high">
     </picture>
+    <div class="hero__marca" aria-hidden="true">
+        <img class="hero__logo" src="{% static 'logo_sacmin.png' %}?v=2" alt="" width="512" height="390" decoding="async" fetchpriority="high">
+    </div>
     <div class="contenedor hero__contenido">
         <div class="titulo-configurable">
             <p class="rotulo">{{ empresa.portada_rotulo }}</p>
@@ -306,14 +307,4 @@
         </div>
     </div>
 </dialog>
-{% endblock %}
-
-{% block barra_escalera %}
-    <div class="barra-escalera" data-fotogramas="{% static 'img/scroll-escalera-ciclo.webp' %}"
-        data-fotogramas-alternativos="{% static 'img/scroll-escalera-ciclo.png' %}" hidden>
-        <canvas class="barra-escalera__figura" width="96" height="216" aria-hidden="true"></canvas>
-        <div class="barra-escalera__control" role="scrollbar" tabindex="0" aria-orientation="vertical"
-            aria-label="Desplazamiento de la página" aria-controls="contenido-principal"
-            aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-    </div>
 {% endblock %}

@@ -64,11 +64,16 @@ class EdicionTests(TestCase):
 
         self.client.force_login(self.admin)
         inicio = self.client.get(reverse('inicio'))
-        self.assertContains(inicio, 'class="boton-configuracion"', count=11)
+        self.assertContains(inicio, 'class="boton-configuracion"', count=9)
         self.assertContains(inicio, 'class="boton-configuracion servicio-producto__config"', count=2)
         self.assertContains(inicio, reverse('configurar_cuenta'))
         self.assertContains(inicio, reverse('buzon_mensajes'))
         html_inicio = inicio.content.decode('utf-8')
+        self.assertNotIn('barra-escalera', html_inicio)
+        self.assertNotIn('Aún no hay campos técnicos clave/valor cargados', html_inicio)
+        self.assertNotIn('class="servicio-especificaciones"', html_inicio)
+        self.assertLess(html_inicio.index('id="inicio"'), html_inicio.index('class="hero__logo"'))
+        self.assertLess(html_inicio.index('class="hero__logo"'), html_inicio.index('id="sobre-nosotros"'))
         self.assertNotIn('id="equipos" aria-labelledby="titulo-equipos"', html_inicio)
         self.assertNotIn('id="catalogo-servicios"', html_inicio)
         self.assertLess(html_inicio.index('#sobre-nosotros'), html_inicio.index('#servicios'))
@@ -594,9 +599,9 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=21', html_uno)
+        self.assertIn('portada.css?v=22', html_uno)
         self.assertIn('carruseles.css?v=14', html_uno)
-        self.assertIn('nav.css?v=15', html_uno)
+        self.assertIn('nav.css?v=16', html_uno)
         self.assertIn('navegacion.js?v=6', html_uno)
         self.assertIn('carruseles.js?v=12', html_uno)
         self.assertIn('galeria.js?v=5', html_uno)
@@ -604,6 +609,9 @@ class EdicionTests(TestCase):
         raiz = Path(__file__).resolve().parent.parent
         css_nav = (raiz / 'frontend' / 'static' / 'css' / 'nav.css').read_text(encoding='utf-8')
         self.assertIn('max-width: 75rem;', css_nav)
+        self.assertIn('--altura-nav: 5.75rem;', css_nav)
+        self.assertIn('height: 95%;', css_nav)
+        self.assertIn('::-webkit-scrollbar-thumb', css_nav)
 
         css_carruseles = (raiz / 'frontend' / 'static' / 'css' / 'carruseles.css').read_text(encoding='utf-8')
         self.assertIn('.carrusel-seccion {\n    position: relative;', css_carruseles)
@@ -705,10 +713,16 @@ class EdicionTests(TestCase):
 
         visitante = Client()
         portada = visitante.get(reverse('inicio'))
+        self.assertContains(portada, 'class="servicio-especificaciones"', count=1)
         self.assertContains(portada, 'Tensión nominal')
         self.assertContains(portada, '1 V a 1000 V CA/CC')
         self.assertContains(portada, 'Fluke 435-II')
         self.assertNotContains(portada, ruta)
+        self.assertNotContains(portada, 'Aún no hay campos técnicos clave/valor cargados')
+
+        portada_admin = self.client.get(reverse('inicio'))
+        self.assertContains(portada_admin, 'class="servicio-especificaciones"', count=1)
+        self.assertNotContains(portada_admin, 'Aún no hay campos técnicos clave/valor cargados')
 
     def test_boton_solicitar_en_servicios_preselecciona_servicio_en_contacto(self):
         servicios = list(EntradaCatalogo.objects.filter(tipo=EntradaCatalogo.Tipo.SERVICIO))

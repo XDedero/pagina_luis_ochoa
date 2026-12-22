@@ -66,9 +66,64 @@ main section[id] {
 }
 
 .hero__contenido {
+    position: relative;
+    z-index: 1;
     width: min(56rem, calc(100% - clamp(2rem, 5vw, 4.5rem)));
     margin-inline: clamp(1rem, 3vw, 3rem) auto;
     padding-block: clamp(3rem, 6vw, 5rem);
+}
+
+.hero__marca {
+    position: absolute;
+    z-index: 0;
+    top: clamp(1.5rem, 6.5vh, 4.5rem);
+    left: clamp(29rem, 37vw, 41rem);
+    width: clamp(12.5rem, 20vw, 22rem);
+    pointer-events: none;
+    user-select: none;
+}
+
+.hero__marca::before {
+    position: absolute;
+    z-index: -1;
+    inset: -18% -16%;
+    border-radius: 50%;
+    background: radial-gradient(
+        ellipse at center,
+        rgb(255 255 255 / 12%) 0%,
+        rgb(148 163 184 / 5%) 44%,
+        transparent 72%
+    );
+    content: "";
+}
+
+.hero__logo {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter:
+        drop-shadow(0 12px 28px rgb(0 0 0 / 72%))
+        drop-shadow(0 0 22px rgb(255 255 255 / 14%));
+}
+
+@media not all and (min-width: 56rem) {
+    .hero {
+        align-content: center;
+        gap: 0.75rem;
+        padding-block: clamp(2.25rem, 6vw, 3.5rem);
+    }
+
+    .hero__marca {
+        position: relative;
+        top: auto;
+        left: auto;
+        width: min(14.5rem, 58vw);
+        margin-inline: clamp(1rem, 3vw, 3rem) auto;
+    }
+
+    .hero__contenido {
+        padding-block: 0;
+    }
 }
 
 .rotulo {
@@ -1143,12 +1198,6 @@ html.galeria-abierta {
     font-size: 0.84rem;
     font-weight: 700;
     overflow-wrap: anywhere;
-}
-
-.servicio-especificaciones__vacio {
-    margin: 0;
-    color: var(--texto, #94a3b8);
-    font-size: 0.82rem;
 }
 
 @media not all and (min-width: 58rem) {

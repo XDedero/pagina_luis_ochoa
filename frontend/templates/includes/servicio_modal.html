@@ -87,7 +87,7 @@
             {% endif %}
         </article>
 
-        {% if item.especificaciones.all or es_administrador_sitio %}
+        {% if item.especificaciones.all %}
             <section class="servicio-especificaciones" aria-label="Características técnicas">
                 <div class="servicio-especificaciones__cabecera">
                     <h3>Características técnicas</h3>
@@ -100,18 +100,14 @@
                         </a>
                     {% endif %}
                 </div>
-                {% if item.especificaciones.all %}
-                    <dl class="servicio-especificaciones__lista">
-                        {% for spec in item.especificaciones.all %}
-                            <div class="servicio-especificaciones__fila">
-                                <dt>{{ spec.clave }}</dt>
-                                <dd>{{ spec.valor }}</dd>
-                            </div>
-                        {% endfor %}
-                    </dl>
-                {% else %}
-                    <p class="servicio-especificaciones__vacio">Aún no hay campos técnicos clave/valor cargados. Usa el botón de configuración para agregarlos.</p>
-                {% endif %}
+                <dl class="servicio-especificaciones__lista">
+                    {% for spec in item.especificaciones.all %}
+                        <div class="servicio-especificaciones__fila">
+                            <dt>{{ spec.clave }}</dt>
+                            <dd>{{ spec.valor }}</dd>
+                        </div>
+                    {% endfor %}
+                </dl>
             </section>
         {% endif %}
     </div>
