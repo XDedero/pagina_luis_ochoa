@@ -76,7 +76,7 @@ main section[id] {
 .hero__marca {
     position: absolute;
     z-index: 1;
-    right: clamp(1rem, 2vw, 2rem);
+    right: clamp(0.4rem, 1vw, 0.9rem);
     bottom: clamp(0.75rem, 2.5vh, 1.75rem);
     width: clamp(11.25rem, 18vw, 19.8rem);
     pointer-events: none;
@@ -848,21 +848,31 @@ html.galeria-abierta {
 }
 
 .seccion--servicios {
-    padding-block: clamp(1.35rem, 2.8vw, 2.25rem) clamp(4rem, 7vw, 6rem);
+    padding-block: clamp(1.35rem, 2.8vw, 2.25rem);
     overflow-x: hidden;
     overflow-x: clip;
 }
 
 .seccion--servicios .cabecera-seccion--conmutador {
-    margin-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
+    margin-bottom: 0;
 }
 
 .seccion--servicios .panel-seccion__subtitulo {
-    margin: 0.95rem 0 0.4rem;
+    margin: clamp(1.5rem, 2.75vw, 2.25rem) 0;
+}
+
+.seccion--servicios .panel-seccion__subtitulo:not(:last-child) {
+    margin-bottom: 0.55rem;
 }
 
 .seccion--servicios .panel-seccion__descripcion {
-    margin-top: 0.35rem;
+    margin: 0 0 clamp(1.5rem, 2.75vw, 2.25rem);
+}
+
+.seccion--servicios .cabecera-seccion__bloque[data-cabecera-panel="servicios"] > p:last-child,
+.seccion--servicios .cabecera-seccion__bloque[data-cabecera-panel="servicios"] > .titulo-configurable:last-child,
+.seccion--servicios .cabecera-seccion__bloque[data-cabecera-panel="equipos"] {
+    margin-bottom: clamp(1.5rem, 2.75vw, 2.25rem);
 }
 
 .servicio-tarjeta-grupo {

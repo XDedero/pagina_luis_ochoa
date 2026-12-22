@@ -168,6 +168,15 @@
     line-height: 1.65;
 }
 
+#proyectos .panel-seccion__subtitulo {
+    margin: 1.55rem 0 1.3rem;
+}
+
+#proyectos .panel-seccion__descripcion {
+    margin-top: 0;
+    line-height: 1.72;
+}
+
 .panel-seccion__carrusel {
     min-width: 0;
 }
@@ -390,7 +399,7 @@
     position: relative;
     width: 100%;
     pointer-events: none;
-    transform: translateX(calc(-100% * var(--avance-panel, 0)));
+    will-change: transform, opacity;
 }
 
 .catalogo-panel[data-deslizamiento-panel="entrada"] {
@@ -398,15 +407,7 @@
     inset: 0 0 auto;
     width: 100%;
     pointer-events: none;
-    transform: translateX(calc(100% * (1 - var(--avance-panel, 0))));
-}
-
-.catalogo-pista[data-direccion="atras"] > .catalogo-panel[data-deslizamiento-panel="salida"] {
-    transform: translateX(calc(100% * var(--avance-panel, 0)));
-}
-
-.catalogo-pista[data-direccion="atras"] > .catalogo-panel[data-deslizamiento-panel="entrada"] {
-    transform: translateX(calc(-100% * (1 - var(--avance-panel, 0))));
+    will-change: transform, opacity;
 }
 
 .panel-seccion--nosotros {

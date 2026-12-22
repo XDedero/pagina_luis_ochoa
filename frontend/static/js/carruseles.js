@@ -329,6 +329,7 @@ for (const seccion of document.querySelectorAll('[data-carrusel-seccion]')) {
 
 function conectarConmutadorCatalogo(catalogo, estaAbierto) {
     const botones = [...catalogo.querySelectorAll('[data-alternar-catalogo]')];
+    const conmutador = catalogo.querySelector('[data-catalogo-conmutador]');
     const pista = catalogo.querySelector('[data-catalogo-pista]');
     const panelServicios = catalogo.querySelector('[data-panel-catalogo="servicios"]');
     const panelEquipos = catalogo.querySelector('[data-panel-catalogo="equipos"]');
@@ -339,27 +340,64 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
     }
 
     const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const curvaDeslizamiento = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const duracionDeslizamiento = 620;
+    const duracionCabecera = 480;
     let panelActivo = 'servicios';
-    let fotogramaPanel = null;
+    let animacionesActivas = [];
     let limpiarTransicion = null;
 
-    function actualizarControles(nombre) {
+    function animarCabecera(nombre, sentido, inmediato) {
         const esEquipos = nombre === 'equipos';
+        const activa = esEquipos ? cabeceraEquipos : cabeceraServicios;
+        const puedeAnimar = !inmediato && estaAbierto() && conmutador && typeof activa.animate === 'function';
+        const alturaCabeceraOrigen = puedeAnimar ? conmutador.getBoundingClientRect().height : 0;
+
         cabeceraServicios.hidden = esEquipos;
         cabeceraEquipos.hidden = !esEquipos;
-        const activa = esEquipos ? cabeceraEquipos : cabeceraServicios;
-        delete activa.dataset.cabeceraEntrando;
-        void activa.offsetWidth;
-        activa.dataset.cabeceraEntrando = '';
         for (const boton of botones) {
             boton.setAttribute('aria-pressed', esEquipos ? 'true' : 'false');
         }
+
+        if (!puedeAnimar) return;
+
+        const alturaCabeceraDestino = conmutador.getBoundingClientRect().height;
+        const desplazamiento = sentido === 'atras' ? '-28px' : '28px';
+
+        if (reducirMovimiento.matches) {
+            animacionesActivas.push(
+                activa.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }),
+            );
+            return;
+        }
+
+        if (Math.abs(alturaCabeceraDestino - alturaCabeceraOrigen) > 1 && typeof conmutador.animate === 'function') {
+            conmutador.style.overflow = 'hidden';
+            conmutador.style.height = `${alturaCabeceraDestino}px`;
+            animacionesActivas.push(
+                conmutador.animate(
+                    [{ height: `${alturaCabeceraOrigen}px` }, { height: `${alturaCabeceraDestino}px` }],
+                    { duration: duracionCabecera, easing: curvaDeslizamiento },
+                ),
+            );
+        }
+
+        animacionesActivas.push(
+            activa.animate(
+                [
+                    { opacity: 0, transform: `translate3d(${desplazamiento}, 0, 0)` },
+                    { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+                ],
+                { duration: duracionCabecera, easing: curvaDeslizamiento },
+            ),
+        );
     }
 
     function detenerTransicion() {
-        if (fotogramaPanel !== null) {
-            cancelAnimationFrame(fotogramaPanel);
-            fotogramaPanel = null;
+        const pendientes = animacionesActivas;
+        animacionesActivas = [];
+        for (const animacion of pendientes) {
+            animacion.cancel();
         }
         limpiarTransicion?.();
     }
@@ -371,11 +409,19 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         const salida = nombre === 'equipos' ? panelServicios : panelEquipos;
         const entrada = nombre === 'equipos' ? panelEquipos : panelServicios;
         const sinCambios = nombre === panelActivo && !entrada.hidden && salida.hidden;
+        const sentido = direccion === 'atras' || direccion === 'adelante'
+            ? direccion
+            : (nombre === 'equipos' ? 'adelante' : 'atras');
         panelActivo = nombre;
-        actualizarControles(nombre);
-        if (sinCambios) return;
 
-        if (inmediato || reducirMovimiento.matches || !estaAbierto()) {
+        if (sinCambios) {
+            animarCabecera(nombre, sentido, true);
+            return;
+        }
+
+        const puedeAnimar = !inmediato && estaAbierto() && typeof entrada.animate === 'function';
+        if (!puedeAnimar) {
+            animarCabecera(nombre, sentido, true);
             salida.hidden = true;
             entrada.hidden = false;
             return;
@@ -384,42 +430,79 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         const alturaOrigen = pista.getBoundingClientRect().height;
         entrada.hidden = false;
         const alturaDestino = entrada.getBoundingClientRect().height;
-        const sentido = direccion === 'atras' || direccion === 'adelante'
-            ? direccion
-            : (nombre === 'equipos' ? 'adelante' : 'atras');
+
         pista.style.height = `${alturaOrigen}px`;
         pista.dataset.direccion = sentido;
         salida.dataset.deslizamientoPanel = 'salida';
         entrada.dataset.deslizamientoPanel = 'entrada';
-        pista.style.setProperty('--avance-panel', 0);
 
-        const duracionPanel = 460;
-        const inicio = performance.now();
-        limpiarTransicion = () => {
+        animarCabecera(nombre, sentido, false);
+
+        const limpieza = () => {
+            if (limpiarTransicion !== limpieza) return;
+            limpiarTransicion = null;
             salida.hidden = true;
             delete salida.dataset.deslizamientoPanel;
             delete entrada.dataset.deslizamientoPanel;
             delete pista.dataset.direccion;
-            pista.style.removeProperty('--avance-panel');
             pista.style.removeProperty('height');
-            limpiarTransicion = null;
-        };
-
-        function animar(tiempo) {
-            const proporcion = Math.min(1, Math.max(0, (tiempo - inicio) / duracionPanel));
-            const avance = 1 - (1 - proporcion) ** 4;
-            pista.style.setProperty('--avance-panel', avance);
-            pista.style.height = `${alturaOrigen + (alturaDestino - alturaOrigen) * avance}px`;
-
-            if (proporcion < 1) {
-                fotogramaPanel = requestAnimationFrame(animar);
-            } else {
-                fotogramaPanel = null;
-                limpiarTransicion?.();
+            if (conmutador) {
+                conmutador.style.removeProperty('height');
+                conmutador.style.removeProperty('overflow');
             }
+            const pendientes = animacionesActivas;
+            animacionesActivas = [];
+            for (const animacion of pendientes) {
+                animacion.cancel();
+            }
+        };
+        limpiarTransicion = limpieza;
+
+        let animacionPrincipal;
+        if (reducirMovimiento.matches) {
+            const animSalida = salida.animate(
+                [{ opacity: 1 }, { opacity: 0 }],
+                { duration: 220, easing: 'ease', fill: 'forwards' },
+            );
+            const animEntrada = entrada.animate(
+                [{ opacity: 0 }, { opacity: 1 }],
+                { duration: 220, easing: 'ease', fill: 'forwards' },
+            );
+            animacionesActivas.push(animSalida, animEntrada);
+            animacionPrincipal = animEntrada;
+        } else {
+            const inicioEntrada = sentido === 'atras' ? '-100%' : '100%';
+            const finSalida = sentido === 'atras' ? '100%' : '-100%';
+            const animSalida = salida.animate(
+                [
+                    { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+                    { transform: `translate3d(${finSalida}, 0, 0)`, opacity: 0.25 },
+                ],
+                { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
+            );
+            const animEntrada = entrada.animate(
+                [
+                    { transform: `translate3d(${inicioEntrada}, 0, 0)`, opacity: 0.25 },
+                    { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+                ],
+                { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
+            );
+            animacionesActivas.push(animSalida, animEntrada);
+            if (Math.abs(alturaDestino - alturaOrigen) > 1 && typeof pista.animate === 'function') {
+                animacionesActivas.push(
+                    pista.animate(
+                        [{ height: `${alturaOrigen}px` }, { height: `${alturaDestino}px` }],
+                        { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
+                    ),
+                );
+            }
+            animacionPrincipal = animEntrada;
         }
 
-        fotogramaPanel = requestAnimationFrame(animar);
+        animacionPrincipal.finished.then(
+            () => limpieza(),
+            () => {},
+        );
     }
 
     for (const boton of botones) {
