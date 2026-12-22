@@ -339,10 +339,9 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         return null;
     }
 
-    const reducirMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const curvaDeslizamiento = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    const duracionDeslizamiento = 620;
-    const duracionCabecera = 480;
+    const curvaDeslizamiento = 'cubic-bezier(0.4, 0, 0.2, 1)';
+    const duracionDeslizamiento = 680;
+    const duracionCabecera = 520;
     let panelActivo = 'servicios';
     let animacionesActivas = [];
     let limpiarTransicion = null;
@@ -362,14 +361,7 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         if (!puedeAnimar) return;
 
         const alturaCabeceraDestino = conmutador.getBoundingClientRect().height;
-        const desplazamiento = sentido === 'atras' ? '-28px' : '28px';
-
-        if (reducirMovimiento.matches) {
-            animacionesActivas.push(
-                activa.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease' }),
-            );
-            return;
-        }
+        const desplazamiento = sentido === 'atras' ? '-44px' : '44px';
 
         if (Math.abs(alturaCabeceraDestino - alturaCabeceraOrigen) > 1 && typeof conmutador.animate === 'function') {
             conmutador.style.overflow = 'hidden';
@@ -458,48 +450,33 @@ function conectarConmutadorCatalogo(catalogo, estaAbierto) {
         };
         limpiarTransicion = limpieza;
 
-        let animacionPrincipal;
-        if (reducirMovimiento.matches) {
-            const animSalida = salida.animate(
-                [{ opacity: 1 }, { opacity: 0 }],
-                { duration: 220, easing: 'ease', fill: 'forwards' },
+        const inicioEntrada = sentido === 'atras' ? '-100%' : '100%';
+        const finSalida = sentido === 'atras' ? '100%' : '-100%';
+        const animSalida = salida.animate(
+            [
+                { transform: 'translate3d(0, 0, 0)' },
+                { transform: `translate3d(${finSalida}, 0, 0)` },
+            ],
+            { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
+        );
+        const animEntrada = entrada.animate(
+            [
+                { transform: `translate3d(${inicioEntrada}, 0, 0)` },
+                { transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
+        );
+        animacionesActivas.push(animSalida, animEntrada);
+        if (Math.abs(alturaDestino - alturaOrigen) > 1 && typeof pista.animate === 'function') {
+            animacionesActivas.push(
+                pista.animate(
+                    [{ height: `${alturaOrigen}px` }, { height: `${alturaDestino}px` }],
+                    { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
+                ),
             );
-            const animEntrada = entrada.animate(
-                [{ opacity: 0 }, { opacity: 1 }],
-                { duration: 220, easing: 'ease', fill: 'forwards' },
-            );
-            animacionesActivas.push(animSalida, animEntrada);
-            animacionPrincipal = animEntrada;
-        } else {
-            const inicioEntrada = sentido === 'atras' ? '-100%' : '100%';
-            const finSalida = sentido === 'atras' ? '100%' : '-100%';
-            const animSalida = salida.animate(
-                [
-                    { transform: 'translate3d(0, 0, 0)', opacity: 1 },
-                    { transform: `translate3d(${finSalida}, 0, 0)`, opacity: 0.25 },
-                ],
-                { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
-            );
-            const animEntrada = entrada.animate(
-                [
-                    { transform: `translate3d(${inicioEntrada}, 0, 0)`, opacity: 0.25 },
-                    { transform: 'translate3d(0, 0, 0)', opacity: 1 },
-                ],
-                { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
-            );
-            animacionesActivas.push(animSalida, animEntrada);
-            if (Math.abs(alturaDestino - alturaOrigen) > 1 && typeof pista.animate === 'function') {
-                animacionesActivas.push(
-                    pista.animate(
-                        [{ height: `${alturaOrigen}px` }, { height: `${alturaDestino}px` }],
-                        { duration: duracionDeslizamiento, easing: curvaDeslizamiento, fill: 'forwards' },
-                    ),
-                );
-            }
-            animacionPrincipal = animEntrada;
         }
 
-        animacionPrincipal.finished.then(
+        animEntrada.finished.then(
             () => limpieza(),
             () => {},
         );

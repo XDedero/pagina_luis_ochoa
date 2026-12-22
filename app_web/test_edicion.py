@@ -603,7 +603,7 @@ class EdicionTests(TestCase):
         self.assertIn('carruseles.css?v=16', html_uno)
         self.assertIn('nav.css?v=16', html_uno)
         self.assertIn('navegacion.js?v=6', html_uno)
-        self.assertIn('carruseles.js?v=13', html_uno)
+        self.assertIn('carruseles.js?v=14', html_uno)
         self.assertIn('galeria.js?v=5', html_uno)
         self.assertIn('width="51" height="51"', html_uno)
 
@@ -659,7 +659,8 @@ class EdicionTests(TestCase):
         self.assertNotIn('pointerenter', js_carruseles)
         self.assertIn('conectarConmutadorCatalogo', js_carruseles)
         self.assertIn('translate3d', js_carruseles)
-        self.assertIn('cubic-bezier(0.22, 1, 0.36, 1)', js_carruseles)
+        self.assertIn('cubic-bezier(0.4, 0, 0.2, 1)', js_carruseles)
+        self.assertNotIn('reducirMovimiento.matches', js_carruseles.split('function conectarConmutadorCatalogo')[1].split('for (const seccion of document.querySelectorAll')[0])
         js_galeria = (raiz / 'frontend' / 'static' / 'js' / 'galeria.js').read_text(encoding='utf-8')
         self.assertIn('iniciarCarruselModal', js_galeria)
         self.assertIn('mostrarImagenVisor', js_galeria)
