@@ -599,12 +599,13 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=22', html_uno)
-        self.assertIn('carruseles.css?v=14', html_uno)
+        self.assertIn('portada.css?v=23', html_uno)
+        self.assertIn('carruseles.css?v=15', html_uno)
         self.assertIn('nav.css?v=16', html_uno)
         self.assertIn('navegacion.js?v=6', html_uno)
         self.assertIn('carruseles.js?v=12', html_uno)
         self.assertIn('galeria.js?v=5', html_uno)
+        self.assertIn('width="51" height="51"', html_uno)
 
         raiz = Path(__file__).resolve().parent.parent
         css_nav = (raiz / 'frontend' / 'static' / 'css' / 'nav.css').read_text(encoding='utf-8')
@@ -627,6 +628,9 @@ class EdicionTests(TestCase):
 
         css_portada = (raiz / 'frontend' / 'static' / 'css' / 'portada.css').read_text(encoding='utf-8')
         self.assertIn('margin-inline: clamp(1rem, 3vw, 3rem) auto;', css_portada)
+        self.assertIn('width: clamp(11.25rem, 18vw, 19.8rem);', css_portada)
+        self.assertIn('.servicio__item--modal {\n    box-sizing: border-box;', css_portada)
+        self.assertNotIn('min-height: 100%;\n    padding: 0.78rem 0.85rem;', css_portada)
         self.assertIn('.seccion--servicios {', css_portada)
         self.assertIn('.boton-solicitar-servicio {', css_portada)
         self.assertIn('.visor-imagen__control {', css_portada)

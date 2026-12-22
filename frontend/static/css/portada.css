@@ -75,10 +75,10 @@ main section[id] {
 
 .hero__marca {
     position: absolute;
-    z-index: 0;
-    top: clamp(1.5rem, 6.5vh, 4.5rem);
-    left: clamp(29rem, 37vw, 41rem);
-    width: clamp(12.5rem, 20vw, 22rem);
+    z-index: 1;
+    right: clamp(1rem, 2vw, 2rem);
+    bottom: clamp(0.75rem, 2.5vh, 1.75rem);
+    width: clamp(11.25rem, 18vw, 19.8rem);
     pointer-events: none;
     user-select: none;
 }
@@ -86,13 +86,13 @@ main section[id] {
 .hero__marca::before {
     position: absolute;
     z-index: -1;
-    inset: -18% -16%;
+    inset: -20% -18%;
     border-radius: 50%;
     background: radial-gradient(
         ellipse at center,
-        rgb(255 255 255 / 12%) 0%,
-        rgb(148 163 184 / 5%) 44%,
-        transparent 72%
+        rgb(8 11 18 / 64%) 0%,
+        rgb(8 11 18 / 28%) 48%,
+        transparent 76%
     );
     content: "";
 }
@@ -102,8 +102,8 @@ main section[id] {
     width: 100%;
     height: auto;
     filter:
-        drop-shadow(0 12px 28px rgb(0 0 0 / 72%))
-        drop-shadow(0 0 22px rgb(255 255 255 / 14%));
+        drop-shadow(0 12px 28px rgb(0 0 0 / 82%))
+        drop-shadow(0 0 18px rgb(255 255 255 / 16%));
 }
 
 @media not all and (min-width: 56rem) {
@@ -115,9 +115,9 @@ main section[id] {
 
     .hero__marca {
         position: relative;
-        top: auto;
-        left: auto;
-        width: min(14.5rem, 58vw);
+        right: auto;
+        bottom: auto;
+        width: min(13rem, 52vw);
         margin-inline: clamp(1rem, 3vw, 3rem) auto;
     }
 
@@ -848,21 +848,21 @@ html.galeria-abierta {
 }
 
 .seccion--servicios {
-    padding-block: clamp(1.35rem, 2.8vw, 2.25rem) clamp(3.25rem, 6vw, 5rem);
+    padding-block: clamp(1.35rem, 2.8vw, 2.25rem) clamp(4rem, 7vw, 6rem);
     overflow-x: hidden;
     overflow-x: clip;
 }
 
 .seccion--servicios .cabecera-seccion--conmutador {
-    margin-bottom: 1.25rem;
+    margin-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
 }
 
 .seccion--servicios .panel-seccion__subtitulo {
-    margin: 0.35rem 0 0.25rem;
+    margin: 0.95rem 0 0.4rem;
 }
 
 .seccion--servicios .panel-seccion__descripcion {
-    margin-top: 0.2rem;
+    margin-top: 0.35rem;
 }
 
 .servicio-tarjeta-grupo {
@@ -984,7 +984,16 @@ html.galeria-abierta {
 
 .servicio-modal__admin-btn {
     padding: 0.55rem 0.95rem;
+    border-color: var(--nav-boton-borde, #253046);
+    background: var(--nav-boton-fondo, #141a27);
+    color: var(--nav-tinta, #f1f5f9);
     font-size: 0.85rem;
+}
+
+.servicio-modal__admin-btn:is(:hover, :focus-visible) {
+    border-color: var(--acento-borde, rgb(245 158 11 / 55%));
+    background: var(--nav-hover-fondo, #1b2436);
+    color: var(--acento-titulo, var(--ambar, #f59e0b));
 }
 
 .servicio-modal__resumen {
@@ -1132,6 +1141,7 @@ html.galeria-abierta {
 
 .servicio__lista--malla {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
     gap: 0.65rem;
 }
 
@@ -1140,11 +1150,13 @@ html.galeria-abierta {
 }
 
 .servicio__item--modal {
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    min-height: 100%;
+    min-width: 0;
     padding: 0.78rem 0.85rem;
+    overflow-wrap: anywhere;
 }
 
 .servicio__lista--cuadrado .servicio__item--modal h4 {
