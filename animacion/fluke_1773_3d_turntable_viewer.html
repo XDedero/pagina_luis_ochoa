@@ -26,26 +26,34 @@
       background: transparent !important;
       cursor: grab;
       touch-action: none;
+      transition: filter 0.26s ease;
+    }
+
+    body:hover canvas,
+    body.is-hovered canvas {
+      filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.42)) brightness(1.08);
     }
 
     canvas:active {
       cursor: grabbing;
     }
 
-    /* Ultra-minimal hover-only bottom-center controls */
+    /* Minimal hover-only centered pause control */
     .hover-controls {
       position: fixed;
-      bottom: 6px;
+      bottom: 8px;
       left: 50%;
       transform: translateX(-50%) translateY(6px);
       display: flex;
-      gap: 6px;
+      align-items: center;
+      justify-content: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.35s ease, transform 0.35s ease;
-      z-index: 10;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      z-index: 20;
     }
 
+    body:hover .hover-controls,
     body.show-controls .hover-controls,
     .hover-controls:hover {
       opacity: 1;
@@ -53,41 +61,43 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .icon-btn {
+    .pill-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
-      padding: 5px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(24, 26, 30, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(18, 20, 24, 0.76);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      color: #f4f6f8;
+      color: #f3f5f8;
       font-size: 11px;
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: 0.02em;
       cursor: pointer;
-      transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
       outline: none;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, color 0.2s ease;
     }
 
-    .icon-btn:hover {
-      background: rgba(38, 42, 48, 0.82);
-      border-color: rgba(244, 163, 0, 0.75);
+    .pill-btn:hover {
+      background: rgba(34, 38, 46, 0.9);
+      border-color: rgba(245, 158, 11, 0.92);
+      color: #fbbf24;
       transform: translateY(-1px);
     }
 
-    .icon-btn:active {
+    .pill-btn:active {
       transform: scale(0.96);
     }
 
-    .icon-btn.active {
-      border-color: rgba(244, 163, 0, 0.9);
-      color: #ffd166;
+    .pill-btn.active {
+      border-color: rgba(245, 158, 11, 0.92);
+      color: #fbbf24;
     }
 
-    .icon-btn svg {
+    .pill-btn svg {
       width: 14px;
       height: 14px;
       fill: currentColor;
@@ -106,15 +116,12 @@
   </script>
 </head>
 <body>
+  <!-- Minimal hover-only centered pause control -->
   <div class="hover-controls" id="controls">
-    <button class="icon-btn active" id="btn-play" title="Pausar / Reanudar rotación">
+    <button class="pill-btn active" id="btn-play" type="button" title="Pausar o reanudar rotación horizontal">
       <svg id="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
       <svg id="icon-play" viewBox="0 0 24 24" style="display:none"><path d="M8 5v14l11-7z"/></svg>
       <span id="label-play">Pausa</span>
-    </button>
-    <button class="icon-btn" id="btn-kickstand" title="Abrir / Cerrar soporte trasero">
-      <svg viewBox="0 0 24 24"><path d="M4 5h12v2H6v12H4V5zm10.5 3.5L20 19h-2.3l-4.6-8.8 1.4-1.7z"/></svg>
-      <span id="label-kickstand">Soporte</span>
     </button>
   </div>
 
@@ -1229,12 +1236,6 @@
       labelPlay.textContent = isManualPaused ? 'Girar' : 'Pausa';
     });
 
-    const btnKick = document.getElementById('btn-kickstand');
-    btnKick.addEventListener('click', () => {
-      kickstandOpen = !kickstandOpen;
-      btnKick.classList.toggle('active', kickstandOpen);
-    });
-
     // Show controls only when moving mouse over canvas
     let hideCtrlTimeout = null;
     function showControlsTemporarily() {
@@ -1246,6 +1247,26 @@
     }
     window.addEventListener('mousemove', showControlsTemporarily);
     window.addEventListener('touchstart', showControlsTemporarily);
+
+    const baseExposure = 1.08;
+    const baseEnvIntensity = 0.72;
+    const baseKeyIntensity = 2.1;
+    const baseRimIntensity = 1.35;
+    let isHovered = false;
+    let hoverGlow = 0;
+
+    document.documentElement.addEventListener('pointerenter', () => {
+      isHovered = true;
+      document.body.classList.add('is-hovered');
+    });
+    document.documentElement.addEventListener('pointerleave', () => {
+      isHovered = false;
+      document.body.classList.remove('is-hovered');
+    });
+    window.addEventListener('blur', () => {
+      isHovered = false;
+      document.body.classList.remove('is-hovered');
+    });
 
     // Resize handling
     window.addEventListener('resize', () => {
@@ -1274,6 +1295,12 @@
       // Smooth kickstand lerp
       currentKickAngle += (targetKickAngle() - currentKickAngle) * Math.min(1, delta * 8);
       kickstandPivot.rotation.x = currentKickAngle;
+
+      hoverGlow += ((isHovered ? 1 : 0) - hoverGlow) * Math.min(1, delta * 9);
+      renderer.toneMappingExposure = baseExposure + 0.24 * hoverGlow;
+      scene.environmentIntensity = baseEnvIntensity + 0.34 * hoverGlow;
+      keyLight.intensity = baseKeyIntensity * (1 + 0.25 * hoverGlow);
+      rimLight.intensity = baseRimIntensity * (1 + 0.25 * hoverGlow);
 
       controls.update();
       renderer.render(scene, camera);

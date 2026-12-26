@@ -26,24 +26,30 @@
       background: transparent !important;
       cursor: grab;
       touch-action: none;
+      transition: filter 0.26s ease;
+    }
+
+    body:hover canvas,
+    body.is-hovered canvas {
+      filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.42)) brightness(1.08);
     }
 
     canvas:active {
       cursor: grabbing;
     }
 
-    /* Minimal hover-only frosted glass control bar at bottom center */
+    /* Minimal hover-only centered pause control */
     .hover-controls {
       position: fixed;
-      bottom: 6px;
+      bottom: 8px;
       left: 50%;
-      transform: translateX(-50%) translateY(8px);
+      transform: translateX(-50%) translateY(6px);
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.32s ease, transform 0.32s ease;
+      transition: opacity 0.28s ease, transform 0.28s ease;
       z-index: 20;
     }
 
@@ -58,16 +64,17 @@
     .pill-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
-      padding: 5px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(18, 20, 24, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(18, 20, 24, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       color: #f3f5f8;
       font-size: 11px;
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: 0.02em;
       cursor: pointer;
       outline: none;
@@ -76,7 +83,8 @@
 
     .pill-btn:hover {
       background: rgba(34, 38, 46, 0.9);
-      border-color: rgba(240, 179, 0, 0.85);
+      border-color: rgba(245, 158, 11, 0.92);
+      color: #fbbf24;
       transform: translateY(-1px);
     }
 
@@ -85,8 +93,8 @@
     }
 
     .pill-btn.active {
-      border-color: rgba(240, 179, 0, 0.95);
-      color: #ffd659;
+      border-color: rgba(245, 158, 11, 0.92);
+      color: #fbbf24;
     }
 
     .pill-btn svg {
@@ -138,20 +146,12 @@
   <!-- Subtle toast indicator for rotary dial clicks -->
   <div class="mode-toast" id="mode-toast">Modo: 2 POLE</div>
 
-  <!-- Minimal hover-only Spanish controls -->
+  <!-- Minimal hover-only centered pause control -->
   <div class="hover-controls" id="controls">
-    <button class="pill-btn active" id="btn-play" title="Pausar o reanudar rotación horizontal">
+    <button class="pill-btn active" id="btn-play" type="button" title="Pausar o reanudar rotación horizontal">
       <svg id="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
       <svg id="icon-play" viewBox="0 0 24 24" style="display:none"><path d="M8 5v14l11-7z"/></svg>
       <span id="label-play">Pausa</span>
-    </button>
-    <button class="pill-btn" id="btn-kickstand" title="Abrir o cerrar soporte trasero">
-      <svg viewBox="0 0 24 24"><path d="M4 5h11v2H6v12H4V5zm9.6 3.7L19.5 19h-2.3l-5-8.9 1.4-1.4z"/></svg>
-      <span>Soporte</span>
-    </button>
-    <button class="pill-btn" id="btn-lcd" title="Encender o apagar luz de fondo LCD">
-      <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zm-2 18h4v1a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1z"/></svg>
-      <span>Luz LCD</span>
     </button>
   </div>
 
@@ -1224,27 +1224,31 @@
       labelPlay.textContent = isRotating ? 'Pausa' : 'Girar';
     });
 
-    const btnKick = document.getElementById('btn-kickstand');
-    btnKick.addEventListener('click', () => {
-      kickstandOpen = !kickstandOpen;
-      btnKick.classList.toggle('active', kickstandOpen);
-    });
-
-    const btnLcd = document.getElementById('btn-lcd');
-    btnLcd.addEventListener('click', () => {
-      lcdLit = !lcdLit;
-      btnLcd.classList.toggle('active', lcdLit);
-      lcdMat.emissive.setHex(lcdLit ? 0x8ab84e : 0x000000);
-      lcdMat.emissiveIntensity = lcdLit ? 0.42 : 0.0;
-      renderLcdCanvas(lcdLit, DIAL_POSITIONS[currentDialIndex]);
-      lcdMat.needsUpdate = true;
-    });
-
     let touchTimer = null;
     window.addEventListener('touchstart', () => {
       document.body.classList.add('show-controls');
       if (touchTimer) clearTimeout(touchTimer);
       touchTimer = setTimeout(() => document.body.classList.remove('show-controls'), 2400);
+    });
+
+    const baseExposure = 1.0;
+    const baseEnvIntensity = 0.45;
+    const baseKeyIntensity = 1.85;
+    const baseRimIntensity = 1.15;
+    let isHovered = false;
+    let hoverGlow = 0;
+
+    document.documentElement.addEventListener('pointerenter', () => {
+      isHovered = true;
+      document.body.classList.add('is-hovered');
+    });
+    document.documentElement.addEventListener('pointerleave', () => {
+      isHovered = false;
+      document.body.classList.remove('is-hovered');
+    });
+    window.addEventListener('blur', () => {
+      isHovered = false;
+      document.body.classList.remove('is-hovered');
     });
 
     window.addEventListener('resize', () => {
@@ -1272,6 +1276,12 @@
       const targetKick = kickstandOpen ? -0.68 : 0;
       kickAngle += (targetKick - kickAngle) * Math.min(1, delta * 8);
       kickstandPivot.rotation.x = kickAngle;
+
+      hoverGlow += ((isHovered ? 1 : 0) - hoverGlow) * Math.min(1, delta * 9);
+      renderer.toneMappingExposure = baseExposure + 0.24 * hoverGlow;
+      scene.environmentIntensity = baseEnvIntensity + 0.34 * hoverGlow;
+      keyLight.intensity = baseKeyIntensity * (1 + 0.25 * hoverGlow);
+      rimLight.intensity = baseRimIntensity * (1 + 0.25 * hoverGlow);
 
       controls.update();
       renderer.render(scene, camera);

@@ -203,7 +203,7 @@ main section[id] {
 }
 
 .seccion--modelos-3d {
-    padding-block: clamp(0.75rem, 1.5vw, 1.25rem);
+    padding-block: clamp(0.85rem, 1.5vw, 1.25rem) clamp(1.65rem, 2.8vw, 2.5rem);
     background: transparent;
 }
 
@@ -235,6 +235,11 @@ main section[id] {
     width: 100%;
     height: clamp(9.5rem, 13vw, 12.5rem);
     background: transparent;
+    transition: transform 220ms ease;
+}
+
+.modelo-3d:hover .modelo-3d__escenario {
+    transform: translateY(-3px);
 }
 
 .modelo-3d__marco {
@@ -254,12 +259,18 @@ main section[id] {
     letter-spacing: -0.02em;
     line-height: 1.25;
     text-align: center;
+    transition: color 220ms ease;
+}
+
+.modelo-3d:hover .modelo-3d__titulo {
+    color: var(--acento-titulo, var(--ambar, #f59e0b));
 }
 
 .modelos-3d__acciones {
     display: flex;
     justify-content: center;
-    margin-top: clamp(0.75rem, 1.4vw, 1.15rem);
+    align-items: center;
+    margin-top: clamp(1.65rem, 2.8vw, 2.5rem);
 }
 
 .modelos-3d__boton {

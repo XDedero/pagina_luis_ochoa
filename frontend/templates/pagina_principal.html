@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=26">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=27">
 <link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=17">
 <script src="{% static 'js/galeria.js' %}?v=5" defer></script>
 <script src="{% static 'js/carruseles.js' %}?v=15" defer></script>
@@ -52,7 +52,7 @@
                 <article class="modelo-3d">
                     <div class="modelo-3d__escenario">
                         <iframe class="modelo-3d__marco"
-                            src="{% url 'animacion_3d' animacion.slug %}?v=2"
+                            src="{% url 'animacion_3d' animacion.slug %}?v=3"
                             title="Vista interactiva 3D de {{ animacion.titulo }}"
                             loading="lazy"
                             allowtransparency="true"></iframe>

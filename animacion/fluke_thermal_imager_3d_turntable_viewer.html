@@ -28,88 +28,81 @@
       outline: none;
       cursor: grab;
       touch-action: none;
+      transition: filter 0.26s ease;
+    }
+
+    body:hover canvas,
+    body.is-hovered canvas {
+      filter: drop-shadow(0 0 18px rgba(245, 158, 11, 0.42)) brightness(1.08);
     }
 
     canvas:active {
       cursor: grabbing;
     }
 
-    /* Sleek hover-only frosted glass control dock at bottom center */
-    .hover-dock {
+    /* Minimal hover-only centered pause control */
+    .hover-controls {
       position: fixed;
-      bottom: 6px;
+      bottom: 8px;
       left: 50%;
-      transform: translateX(-50%) translateY(8px);
+      transform: translateX(-50%) translateY(6px);
       display: flex;
-      flex-wrap: nowrap;
       align-items: center;
-      gap: 4px;
-      padding: 4px 6px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(18, 20, 24, 0.68);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      justify-content: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease, transform 0.3s ease;
+      transition: opacity 0.28s ease, transform 0.28s ease;
       z-index: 20;
-      max-width: 94vw;
-      overflow-x: auto;
     }
 
-    body.show-controls .hover-dock,
-    .hover-dock:hover {
+    body:hover .hover-controls,
+    body.show-controls .hover-controls,
+    .hover-controls:hover {
       opacity: 1;
       pointer-events: auto;
       transform: translateX(-50%) translateY(0);
     }
 
-    .dock-btn {
+    .pill-btn {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px 8px;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.06);
-      color: #eef2f6;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(18, 20, 24, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f3f5f8;
       font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.015em;
-      white-space: nowrap;
+      font-weight: 600;
+      letter-spacing: 0.02em;
       cursor: pointer;
       outline: none;
-      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, color 0.2s ease;
     }
 
-    .dock-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: rgba(243, 167, 0, 0.65);
+    .pill-btn:hover {
+      background: rgba(34, 38, 46, 0.9);
+      border-color: rgba(245, 158, 11, 0.92);
+      color: #fbbf24;
+      transform: translateY(-1px);
     }
 
-    .dock-btn:active {
-      transform: scale(0.95);
+    .pill-btn:active {
+      transform: scale(0.96);
     }
 
-    .dock-btn.active {
-      background: #f3a700;
-      border-color: #f3a700;
-      color: #141618;
-      font-weight: 700;
+    .pill-btn.active {
+      border-color: rgba(245, 158, 11, 0.92);
+      color: #fbbf24;
     }
 
-    .dock-btn svg {
-      width: 13px;
-      height: 13px;
+    .pill-btn svg {
+      width: 14px;
+      height: 14px;
       fill: currentColor;
-      flex-shrink: 0;
-    }
-
-    .dock-sep {
-      width: 1px;
-      height: 18px;
-      background: rgba(255, 255, 255, 0.18);
       flex-shrink: 0;
     }
 
@@ -149,26 +142,12 @@
 <body>
   <div class="part-tooltip" id="tooltip"></div>
 
-  <!-- Minimal hover-only Spanish control dock -->
-  <div class="hover-dock" id="dock">
-    <button class="dock-btn active" id="btn-play" title="Pausar o reanudar rotación horizontal">
+  <!-- Minimal hover-only centered pause control -->
+  <div class="hover-controls" id="controls">
+    <button class="pill-btn active" id="btn-play" type="button" title="Pausar o reanudar rotación horizontal">
       <svg id="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
       <svg id="icon-play" viewBox="0 0 24 24" style="display:none"><path d="M8 5v14l11-7z"/></svg>
       <span id="label-play">Pausa</span>
-    </button>
-    <button class="dock-btn active" id="btn-cap" title="Abrir o cerrar tapa del lente">
-      <svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 0-8 8h2a6 6 0 1 1 12 0h2a8 8 0 0 0-8-8zm-9 10v2h18v-2H3z"/></svg>
-      <span>Tapa</span>
-    </button>
-    <div class="dock-sep"></div>
-    <button class="dock-btn active" data-mode="0">Ironbow</button>
-    <button class="dock-btn" data-mode="1">Arcoíris</button>
-    <button class="dock-btn" data-mode="2">Escala gris</button>
-    <button class="dock-btn" data-mode="3">Apagada</button>
-    <div class="dock-sep"></div>
-    <button class="dock-btn" id="btn-reset" title="Reiniciar vista de cámara">
-      <svg viewBox="0 0 24 24"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
-      <span>Reiniciar</span>
     </button>
   </div>
 
@@ -1050,7 +1029,6 @@
     addKeypadButton(-0.11, -0.25, 0.20, 0.085, '#7389a6', '#ffffff', 'F2', 'text', 'F2: Paleta', () => {
       if (lcdMode === 3) return;
       lcdMode = (lcdMode + 1) % 3;
-      syncModeButtons();
       drawThermalLCD();
     });
     addKeypadButton(0.11, -0.25, 0.20, 0.085, '#7389a6', '#ffffff', 'F3', 'text', 'F3: Reiniciar retícula', () => {
@@ -1233,7 +1211,6 @@
 
     const toggleCap = () => {
       capOpen = !capOpen;
-      btnCap.classList.toggle('active', capOpen);
     };
     registerInteractive(capBody, 'Abrir / Cerrar tapa', toggleCap);
     registerInteractive(pullTab, 'Abrir / Cerrar tapa', toggleCap);
@@ -1363,35 +1340,36 @@
       labelPlay.textContent = isRotating ? 'Pausa' : 'Girar';
     });
 
-    const btnCap = document.getElementById('btn-cap');
-    btnCap.addEventListener('click', toggleCap);
-
-    const modeButtons = Array.from(document.querySelectorAll('.dock-btn[data-mode]'));
-    function syncModeButtons() {
-      modeButtons.forEach((b) => {
-        b.classList.toggle('active', Number(b.dataset.mode) === lcdMode);
-      });
-    }
-
     function setLcdMode(next) {
       lcdMode = next;
       lcdMat.emissiveIntensity = lcdMode === 3 ? 0.0 : 0.75;
       lcdMat.roughness = lcdMode === 3 ? 0.14 : 0.25;
-      syncModeButtons();
       drawThermalLCD();
     }
 
-    modeButtons.forEach((b) => {
-      b.addEventListener('click', () => setLcdMode(Number(b.dataset.mode)));
-    });
-
     let resetAnimating = false;
-    document.getElementById('btn-reset').addEventListener('click', () => {
-      resetAnimating = true;
-    });
-
     renderer.domElement.addEventListener('dblclick', () => {
       resetAnimating = true;
+    });
+
+    const baseExposure = 1.08;
+    const baseEnvIntensity = 0.85;
+    const baseKeyIntensity = 1.4;
+    const baseRimIntensity = 0.85;
+    let isHovered = false;
+    let hoverGlow = 0;
+
+    document.documentElement.addEventListener('pointerenter', () => {
+      isHovered = true;
+      document.body.classList.add('is-hovered');
+    });
+    document.documentElement.addEventListener('pointerleave', () => {
+      isHovered = false;
+      document.body.classList.remove('is-hovered');
+    });
+    window.addEventListener('blur', () => {
+      isHovered = false;
+      document.body.classList.remove('is-hovered');
     });
 
     // Hover dock reveal timer
@@ -1529,6 +1507,12 @@
           resetAnimating = false;
         }
       }
+
+      hoverGlow += ((isHovered ? 1 : 0) - hoverGlow) * Math.min(1, dt * 9);
+      renderer.toneMappingExposure = baseExposure + 0.24 * hoverGlow;
+      scene.environmentIntensity = baseEnvIntensity + 0.34 * hoverGlow;
+      keyLight.intensity = baseKeyIntensity * (1 + 0.25 * hoverGlow);
+      rimLight.intensity = baseRimIntensity * (1 + 0.25 * hoverGlow);
 
       controls.update();
       renderer.render(scene, camera);
