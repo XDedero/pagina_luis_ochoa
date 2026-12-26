@@ -8,7 +8,7 @@ from django.urls import path
 
 from app_web.models import FotoCarrusel
 from app_web.views import (
-    cerrar_sesion, confirmar_cambio_contrasena, crear_cuenta, imagen_publicada,
+    animacion_3d, cerrar_sesion, confirmar_cambio_contrasena, crear_cuenta, imagen_publicada,
     iniciar_sesion, pagina, seccion, solicitar_cambio_contrasena,
 )
 from app_web.vistas_edicion import (
@@ -44,6 +44,7 @@ urlpatterns = [
     path('imagenes/carrusel/<int:pk>.webp', imagen_publicada, {'modelo': FotoCarrusel}, name='foto_carrusel'),
     path('imagenes/carrusel/<int:pk>.png', imagen_publicada,
          {'modelo': FotoCarrusel, 'formato': 'png'}, name='foto_carrusel_compatible'),
+    path('animaciones-3d/<slug:slug>/', animacion_3d, name='animacion_3d'),
     path('admin/', admin.site.urls),
 ]
 

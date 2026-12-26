@@ -73,7 +73,12 @@ class EdicionTests(TestCase):
         self.assertNotIn('Aún no hay campos técnicos clave/valor cargados', html_inicio)
         self.assertNotIn('class="servicio-especificaciones"', html_inicio)
         self.assertLess(html_inicio.index('id="inicio"'), html_inicio.index('class="hero__logo"'))
-        self.assertLess(html_inicio.index('class="hero__logo"'), html_inicio.index('id="sobre-nosotros"'))
+        self.assertLess(html_inicio.index('class="hero__logo"'), html_inicio.index('id="modelos-3d"'))
+        self.assertLess(html_inicio.index('id="modelos-3d"'), html_inicio.index('id="sobre-nosotros"'))
+        self.assertIn(reverse('animacion_3d', args=['fluke-1625']), html_inicio)
+        self.assertIn(reverse('animacion_3d', args=['fluke-1773']), html_inicio)
+        self.assertIn('Fluke 1625 — Comprobador de Tierra', html_inicio)
+        self.assertIn('Fluke 1773 — Analizador de Calidad Eléctrica', html_inicio)
         self.assertNotIn('id="equipos" aria-labelledby="titulo-equipos"', html_inicio)
         self.assertNotIn('id="catalogo-servicios"', html_inicio)
         self.assertLess(html_inicio.index('#sobre-nosotros'), html_inicio.index('#servicios'))
@@ -582,7 +587,7 @@ class EdicionTests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         html = respuesta.content.decode('utf-8')
         self.assertIn('class="servicios-productos catalogo--tres-columnas"', html)
-        self.assertIn('class="servicios catalogo--cuatro-columnas"', html)
+        self.assertIn('class="servicios catalogo--cuatro-columnas" data-catalogo-tipo="equipo" style="--columnas-equipos:', html)
         self.assertIn('class="proyectos catalogo--cuatro-columnas"', html)
 
         posiciones = [html.index(titulo) for titulo in (
@@ -598,12 +603,12 @@ class EdicionTests(TestCase):
             titulo='Equipo grupo uno A',
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
-        self.assertIn('class="servicios catalogo--una-columna"', html_uno)
-        self.assertIn('portada.css?v=24', html_uno)
-        self.assertIn('carruseles.css?v=16', html_uno)
+        self.assertIn('class="servicios catalogo--una-columna" data-catalogo-tipo="equipo"', html_uno)
+        self.assertIn('portada.css?v=25', html_uno)
+        self.assertIn('carruseles.css?v=17', html_uno)
         self.assertIn('nav.css?v=16', html_uno)
         self.assertIn('navegacion.js?v=6', html_uno)
-        self.assertIn('carruseles.js?v=14', html_uno)
+        self.assertIn('carruseles.js?v=15', html_uno)
         self.assertIn('galeria.js?v=5', html_uno)
         self.assertIn('width="51" height="51"', html_uno)
 
@@ -620,6 +625,7 @@ class EdicionTests(TestCase):
         self.assertIn('grid-row: 1;', css_carruseles)
         self.assertIn('.catalogo-escenario {', css_carruseles)
         self.assertIn('.catalogo-flecha {', css_carruseles)
+        self.assertIn('top: var(--centro-flechas, 15.5rem);', css_carruseles)
         self.assertIn('#proyectos .panel-seccion__subtitulo {', css_carruseles)
         self.assertIn('will-change: transform, opacity;', css_carruseles)
         self.assertNotIn('.boton-cambio-catalogo', css_carruseles)
@@ -635,6 +641,10 @@ class EdicionTests(TestCase):
         self.assertIn('.servicio__item--modal {\n    box-sizing: border-box;', css_portada)
         self.assertNotIn('min-height: 100%;\n    padding: 0.78rem 0.85rem;', css_portada)
         self.assertIn('.seccion--servicios {\n    padding-block: clamp(1.35rem, 2.8vw, 2.25rem);', css_portada)
+        self.assertIn('grid-auto-rows: 1fr;', css_portada)
+        self.assertIn('.servicios[data-catalogo-tipo="equipo"]', css_portada)
+        self.assertIn('.seccion--modelos-3d {', css_portada)
+        self.assertIn('color-scheme: normal;', css_portada)
         self.assertIn('margin: clamp(1.5rem, 2.75vw, 2.25rem) 0;', css_portada)
         self.assertIn('.boton-solicitar-servicio {', css_portada)
         self.assertIn('.visor-imagen__control {', css_portada)
@@ -656,11 +666,15 @@ class EdicionTests(TestCase):
         self.assertIn("detail: { panel: 'equipos' }", js_navegacion)
 
         js_carruseles = (raiz / 'frontend' / 'static' / 'js' / 'carruseles.js').read_text(encoding='utf-8')
+        bloque_conmutador = js_carruseles.split('function conectarConmutadorCatalogo')[1].split('for (const seccion of document.querySelectorAll')[0]
         self.assertNotIn('pointerenter', js_carruseles)
         self.assertIn('conectarConmutadorCatalogo', js_carruseles)
         self.assertIn('translate3d', js_carruseles)
-        self.assertIn('cubic-bezier(0.4, 0, 0.2, 1)', js_carruseles)
-        self.assertNotIn('reducirMovimiento.matches', js_carruseles.split('function conectarConmutadorCatalogo')[1].split('for (const seccion of document.querySelectorAll')[0])
+        self.assertIn('cubic-bezier(0.25, 0.8, 0.25, 1)', js_carruseles)
+        self.assertIn('--centro-flechas', bloque_conmutador)
+        self.assertNotIn('conmutador.animate(', bloque_conmutador)
+        self.assertNotIn('pista.animate(', bloque_conmutador)
+        self.assertNotIn('reducirMovimiento.matches', bloque_conmutador)
         js_galeria = (raiz / 'frontend' / 'static' / 'js' / 'galeria.js').read_text(encoding='utf-8')
         self.assertIn('iniciarCarruselModal', js_galeria)
         self.assertIn('mostrarImagenVisor', js_galeria)
@@ -750,3 +764,35 @@ class EdicionTests(TestCase):
         # Parámetro inválido o inexistente no falla al cargar la portada
         self.assertEqual(cliente.get(f"{reverse('inicio')}?servicio=abc").status_code, 200)
         self.assertEqual(cliente.get(f"{reverse('inicio')}?servicio=999999").status_code, 200)
+
+    def test_sirve_animaciones_3d_transparentes_y_ordena_equipos_por_texto(self):
+        for slug in ('fluke-1625', 'fluke-1773'):
+            with self.subTest(slug=slug):
+                respuesta = self.client.get(reverse('animacion_3d', args=[slug]))
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertEqual(respuesta['X-Frame-Options'], 'SAMEORIGIN')
+                self.assertIn('text/html', respuesta['Content-Type'])
+                cuerpo = respuesta.content.decode('utf-8')
+                self.assertIn('background: transparent !important;', cuerpo)
+                self.assertIn('color-scheme: normal;', cuerpo)
+                self.assertIn('controls.enableZoom = false;', cuerpo)
+        self.assertEqual(self.client.get(reverse('animacion_3d', args=['inexistente'])).status_code, 404)
+
+        EntradaCatalogo.objects.filter(tipo=EntradaCatalogo.Tipo.EQUIPO).delete()
+        corto = EntradaCatalogo.objects.create(tipo=EntradaCatalogo.Tipo.EQUIPO, titulo='Equipo corto')
+        DetalleCatalogo.objects.create(entrada=corto, titulo='Resumen', descripcion='Texto breve.')
+        largo = EntradaCatalogo.objects.create(tipo=EntradaCatalogo.Tipo.EQUIPO, titulo='Equipo con mucho texto')
+        DetalleCatalogo.objects.create(
+            entrada=largo,
+            titulo='Especificación extensa',
+            descripcion='Descripción detallada ' * 20,
+        )
+        DetalleCatalogo.objects.create(
+            entrada=largo,
+            titulo='Segunda especificación extensa',
+            descripcion='Más detalles técnicos ' * 15,
+        )
+
+        html = self.client.get(reverse('inicio')).content.decode('utf-8')
+        self.assertLess(html.index('Equipo con mucho texto'), html.index('Equipo corto'))
+        self.assertIn('--columnas-equipos:', html)

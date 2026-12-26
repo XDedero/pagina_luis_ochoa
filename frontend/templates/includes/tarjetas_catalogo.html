@@ -1,4 +1,4 @@
-<div class="servicios{% if items|length >= 4 %} catalogo--cuatro-columnas{% elif items|length == 3 %} catalogo--tres-columnas{% elif items|length == 1 %} catalogo--una-columna{% endif %}">
+<div class="servicios{% if items|length >= 4 %} catalogo--cuatro-columnas{% elif items|length == 3 %} catalogo--tres-columnas{% elif items|length == 1 %} catalogo--una-columna{% endif %}" data-catalogo-tipo="{{ tipo }}"{% if tipo == 'equipo' and columnas_equipos %} style="--columnas-equipos: {{ columnas_equipos }};"{% endif %}>
     {% for item in items %}
     {% with total=item.detalles.all|length %}
     <article class="servicio" data-contenedor-detalles>

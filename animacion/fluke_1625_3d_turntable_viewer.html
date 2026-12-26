@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluke 1625 Advanced Earth / Ground Tester — 3D</title>
+  <style>
+    /* Strictly transparent isolated presentation — NO background color or floor */
+    :root, html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+      color-scheme: normal;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Minimal hover-only frosted glass control bar at bottom center */
+    .hover-controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s ease, transform 0.32s ease;
+      z-index: 20;
+    }
+
+    body:hover .hover-controls,
+    body.show-controls .hover-controls,
+    .hover-controls:hover {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(18, 20, 24, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #f3f5f8;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      outline: none;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, color 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(34, 38, 46, 0.9);
+      border-color: rgba(240, 179, 0, 0.85);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pill-btn.active {
+      border-color: rgba(240, 179, 0, 0.95);
+      color: #ffd659;
+    }
+
+    .pill-btn svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* Subtle transient toast when clicking the rotary selector dial */
+    .mode-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(240, 179, 0, 0.55);
+      background: rgba(18, 20, 24, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 25;
+    }
+
+    .mode-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+
+  <!-- ES Module Import Map pointing to jsDelivr Three.js r160 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Subtle toast indicator for rotary dial clicks -->
+  <div class="mode-toast" id="mode-toast">Modo: 2 POLE</div>
+
+  <!-- Minimal hover-only Spanish controls -->
+  <div class="hover-controls" id="controls">
+    <button class="pill-btn active" id="btn-play" title="Pausar o reanudar rotación horizontal">
+      <svg id="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+      <svg id="icon-play" viewBox="0 0 24 24" style="display:none"><path d="M8 5v14l11-7z"/></svg>
+      <span id="label-play">Pausa</span>
+    </button>
+    <button class="pill-btn" id="btn-kickstand" title="Abrir o cerrar soporte trasero">
+      <svg viewBox="0 0 24 24"><path d="M4 5h11v2H6v12H4V5zm9.6 3.7L19.5 19h-2.3l-5-8.9 1.4-1.4z"/></svg>
+      <span>Soporte</span>
+    </button>
+    <button class="pill-btn" id="btn-lcd" title="Encender o apagar luz de fondo LCD">
+      <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2zm-2 18h4v1a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-1z"/></svg>
+      <span>Luz LCD</span>
+    </button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. RENDERER, SCENE, CAMERA & STUDIO LIGHTING
+    // =========================================================================
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      premultipliedAlpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0); // Strictly transparent background
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    const scene = new THREE.Scene();
+    scene.background = null; // NO background, NO skybox, NO floor
+
+    // Subtle studio reflection environment
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    pmremGenerator.compileEquirectangularShader();
+    const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTexture;
+    scene.environmentIntensity = 0.45;
+
+    // camera.near = 0.2, camera.far = 60 maximizes depth-buffer precision
+    const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.2, 60);
+    function getIdealCameraDistance() {
+      const aspect = window.innerWidth / window.innerHeight;
+      if (aspect < 0.75) return 15.8;
+      if (aspect < 1.0) return 12.6;
+      return 9.8;
+    }
+    camera.position.set(0, 0.45, getIdealCameraDistance());
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.minDistance = 5.2;
+    controls.maxDistance = 22.0;
+    controls.target.set(0, 0, 0);
+
+    // Clean 3-point + rear-fill studio lighting rig
+    const hemiLight = new THREE.HemisphereLight(0xf9fbff, 0x3b3e42, 0.9);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.85);
+    keyLight.position.set(7.5, 9.0, 10.0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    keyLight.shadow.camera.left = -5;
+    keyLight.shadow.camera.right = 5;
+    keyLight.shadow.camera.top = 5;
+    keyLight.shadow.camera.bottom = -5;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xdbe8ff, 1.15);
+    rimLight.position.set(-8.0, 6.5, -7.5);
+    scene.add(rimLight);
+
+    const rearFillLight = new THREE.DirectionalLight(0xfff2dc, 0.85);
+    rearFillLight.position.set(4.5, -3.5, -10.5);
+    scene.add(rearFillLight);
+
+    // =========================================================================
+    // 2. ENGINEERING DIMENSIONS & NON-OVERLAPPING Z-STACK
+    //    Total meter width ≈ 5.6, height ≈ 4.15, depth ≈ 1.45
+    //    STRICT FRONT Z-STACK:
+    //      Main solid inner chassis ends at: z = -0.08
+    //      Opaque LCD screen plane at:       z =  0.00  (renderOrder = 1)
+    //      Faceplate cutout panel spans:     z = +0.035 to +0.095
+    //      Protective acrylic lens at:       z = +0.075 (renderOrder = 4)
+    //      Outer yellow holster front lip:   z = +0.16
+    // =========================================================================
+    const PANEL_W = 4.62;
+    const PANEL_H = 3.28;
+    const LCD_W = 2.02;        // Visible cutout width
+    const LCD_H = 0.94;        // Visible cutout height
+    const LCD_PAD_TOTAL = 0.14; // 0.07 padding on each side behind bezel
+    const LCD_CX = 0.06;       // Centered inside the center column
+    const LCD_CY = 0.86;       // Upper center column
+
+    const uToX = (u) => (u - 0.5) * PANEL_W;
+    const vToY = (v) => (0.5 - v) * PANEL_H;
+
+    // 8 rotary selector modes matching Fluke 1625 faceplate
+    const DIAL_POSITIONS = [
+      { id: 'OFF',      label: 'OFF',       deg: -120, readout: '---',  unit: '',   sym: '' },
+      { id: '3POLE',    label: '3 POLE',    deg: -92,  readout: '0.42', unit: 'Ω',  sym: 'RE' },
+      { id: '4POLE',    label: '4 POLE',    deg: -64,  readout: '1.28', unit: 'Ω',  sym: 'RE' },
+      { id: '4POLE_CL', label: '4 POLE*',   deg: -36,  readout: '0.85', unit: 'Ω',  sym: 'RE' },
+      { id: '2POLE_CL', label: '2 POLE',    deg: -8,   readout: '0.0',  unit: 'V',  sym: 'U' }, // Initial photo state
+      { id: 'RA_2POLE', label: 'RA 2 POLE', deg: 22,   readout: '0.06', unit: 'Ω',  sym: 'RA' },
+      { id: 'RHO_4P',   label: 'ρ 4 POLE',  deg: 54,   readout: '48.2', unit: 'Ωm', sym: 'ρ' },
+      { id: 'RHO_3P',   label: 'ρ 3 POLE',  deg: 86,   readout: '12.5', unit: 'Ωm', sym: 'ρ' }
+    ];
+
+    function addRoundedRectPath(pathObj, x, y, w, h, r) {
+      pathObj.moveTo(x + r, y);
+      pathObj.lineTo(x + w - r, y);
+      pathObj.quadraticCurveTo(x + w, y, x + w, y + r);
+      pathObj.lineTo(x + w, y + h - r);
+      pathObj.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      pathObj.lineTo(x + r, y + h);
+      pathObj.quadraticCurveTo(x, y + h, x, y + h - r);
+      pathObj.lineTo(x, y + r);
+      pathObj.quadraticCurveTo(x, y, x + r, y);
+    }
+
+    function canvasRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL GRAIN, LCD, FACEPLATE & REAR LABEL TEXTURES
+    // =========================================================================
+    function createMicroStippleMaps(repX, repY, roughBase, roughSpread) {
+      const size = 256;
+      const bCanvas = document.createElement('canvas');
+      bCanvas.width = size; bCanvas.height = size;
+      const bCtx = bCanvas.getContext('2d');
+      const bImg = bCtx.createImageData(size, size);
+
+      const rCanvas = document.createElement('canvas');
+      rCanvas.width = size; rCanvas.height = size;
+      const rCtx = rCanvas.getContext('2d');
+      const rImg = rCtx.createImageData(size, size);
+
+      for (let i = 0; i < size * size; i++) {
+        const n = Math.random();
+        const bv = Math.floor(110 + n * 48);
+        const rv = Math.floor(roughBase + n * roughSpread);
+        const idx = i * 4;
+        bImg.data[idx] = bv; bImg.data[idx + 1] = bv; bImg.data[idx + 2] = bv; bImg.data[idx + 3] = 255;
+        rImg.data[idx] = rv; rImg.data[idx + 1] = rv; rImg.data[idx + 2] = rv; rImg.data[idx + 3] = 255;
+      }
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      const bumpMap = new THREE.CanvasTexture(bCanvas);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(repX, repY);
+
+      const roughnessMap = new THREE.CanvasTexture(rCanvas);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(repX, repY);
+
+      return { bumpMap, roughnessMap };
+    }
+
+    const yellowGrain = createMicroStippleMaps(4, 3, 138, 30);
+    const plasticGrain = createMicroStippleMaps(5, 4, 158, 26);
+
+    // --- 3A. PURE VECTOR 7-SEGMENT LCD CANVAS (1024 × 512) ---
+    // Padded plane is (LCD_W + 0.14) × (LCD_H + 0.14) = 2.16 × 1.08 (exact 2:1 aspect!)
+    // Visible safe area inside the cutout hole has margins:
+    //   left/right ≈ 33 px  (0.07 / 2.16 * 1024)
+    //   top/bottom ≈ 33 px  (0.07 / 1.08 * 512)
+    const lcdCanvas = document.createElement('canvas');
+    lcdCanvas.width = 1024;
+    lcdCanvas.height = 512;
+    const lcdCtx = lcdCanvas.getContext('2d');
+
+    const lcdTexture = new THREE.CanvasTexture(lcdCanvas);
+    lcdTexture.colorSpace = THREE.SRGBColorSpace;
+    lcdTexture.anisotropy = maxAniso;
+    lcdTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    lcdTexture.magFilter = THREE.LinearFilter;
+    lcdTexture.generateMipmaps = true;
+    lcdTexture.flipY = true;
+
+    function drawChamferedSegmentH(ctx, x, y, len, thick, color) {
+      const h = thick / 2;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + h, y);
+      ctx.lineTo(x + len - h, y);
+      ctx.lineTo(x + len, y + h);
+      ctx.lineTo(x + len - h, y + thick);
+      ctx.lineTo(x + h, y + thick);
+      ctx.lineTo(x, y + h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawChamferedSegmentV(ctx, x, y, len, thick, color) {
+      const h = thick / 2;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + h, y);
+      ctx.lineTo(x + thick, y + h);
+      ctx.lineTo(x + thick, y + len - h);
+      ctx.lineTo(x + h, y + len);
+      ctx.lineTo(x, y + len - h);
+      ctx.lineTo(x, y + h);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const SEG_MAP = {
+      '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
+      '5': 'afgcd', '6': 'afgecd', '7': 'abc', '8': 'abcdefg', '9': 'abfgcd',
+      '-': 'g'
+    };
+
+    function drawVectorDigit(ctx, x, y, w, h, t, activeChar, ink, ghost) {
+      const halfH = h / 2;
+      const gap = 4;
+      const active = SEG_MAP[activeChar] || '';
+
+      const segColor = (s) => (active.includes(s) ? ink : ghost);
+
+      // a (top)
+      drawChamferedSegmentH(ctx, x + t * 0.65, y, w - t * 1.3, t, segColor('a'));
+      // g (middle)
+      drawChamferedSegmentH(ctx, x + t * 0.65, y + halfH - t / 2, w - t * 1.3, t, segColor('g'));
+      // d (bottom)
+      drawChamferedSegmentH(ctx, x + t * 0.65, y + h - t, w - t * 1.3, t, segColor('d'));
+      // f (upper-left)
+      drawChamferedSegmentV(ctx, x, y + t * 0.55 + gap, halfH - t * 0.55 - gap * 1.5, t, segColor('f'));
+      // e (lower-left)
+      drawChamferedSegmentV(ctx, x, y + halfH + gap, halfH - t * 0.55 - gap * 1.5, t, segColor('e'));
+      // b (upper-right)
+      drawChamferedSegmentV(ctx, x + w - t, y + t * 0.55 + gap, halfH - t * 0.55 - gap * 1.5, t, segColor('b'));
+      // c (lower-right)
+      drawChamferedSegmentV(ctx, x + w - t, y + halfH + gap, halfH - t * 0.55 - gap * 1.5, t, segColor('c'));
+    }
+
+    function renderLcdCanvas(isLit, state) {
+      const W = lcdCanvas.width;
+      const H = lcdCanvas.height;
+      const safeL = 36;
+      const safeT = 34;
+      const safeW = W - safeL * 2;
+      const safeH = H - safeT * 2;
+
+      lcdCtx.clearRect(0, 0, W, H);
+
+      // Solid 100% opaque olive-green LCD background (zero transparency bleed)
+      lcdCtx.fillStyle = isLit ? '#92b85e' : '#808d42';
+      lcdCtx.fillRect(0, 0, W, H);
+
+      // Soft recessed inner bezel drop-shadow strictly along edges of visible safe area
+      const topSh = lcdCtx.createLinearGradient(0, safeT, 0, safeT + 28);
+      topSh.addColorStop(0, 'rgba(20, 26, 12, 0.28)');
+      topSh.addColorStop(1, 'rgba(20, 26, 12, 0.0)');
+      lcdCtx.fillStyle = topSh;
+      lcdCtx.fillRect(safeL, safeT, safeW, 28);
+
+      const leftSh = lcdCtx.createLinearGradient(safeL, 0, safeL + 22, 0);
+      leftSh.addColorStop(0, 'rgba(20, 26, 12, 0.22)');
+      leftSh.addColorStop(1, 'rgba(20, 26, 12, 0.0)');
+      lcdCtx.fillStyle = leftSh;
+      lcdCtx.fillRect(safeL, safeT, 22, safeH);
+
+      const botSh = lcdCtx.createLinearGradient(0, safeT + safeH, 0, safeT + safeH - 18);
+      botSh.addColorStop(0, 'rgba(20, 26, 12, 0.14)');
+      botSh.addColorStop(1, 'rgba(20, 26, 12, 0.0)');
+      lcdCtx.fillStyle = botSh;
+      lcdCtx.fillRect(safeL, safeT + safeH - 18, safeW, 18);
+
+      const rightSh = lcdCtx.createLinearGradient(safeL + safeW, 0, safeL + safeW - 18, 0);
+      rightSh.addColorStop(0, 'rgba(20, 26, 12, 0.14)');
+      rightSh.addColorStop(1, 'rgba(20, 26, 12, 0.0)');
+      lcdCtx.fillStyle = rightSh;
+      lcdCtx.fillRect(safeL + safeW - 18, safeT, 18, safeH);
+
+      const ink = '#191d14';
+      const ghost = 'rgba(25, 29, 20, 0.045)';
+
+      // Left-side mode indicator ("U" with wave/polarity markers in 2 POLE voltage mode)
+      if (state.sym) {
+        lcdCtx.fillStyle = ink;
+        lcdCtx.textAlign = 'left';
+        lcdCtx.textBaseline = 'top';
+        if (state.sym === 'U') {
+          lcdCtx.font = '800 138px Arial, Helvetica, sans-serif';
+          lcdCtx.fillText('U', safeL + 42, safeT + 66);
+          // Small polarity/wave bars beside U
+          lcdCtx.fillRect(safeL + 158, safeT + 88, 22, 8);
+          lcdCtx.fillRect(safeL + 158, safeT + 106, 12, 8);
+          lcdCtx.fillRect(safeL + 174, safeT + 106, 12, 8);
+          lcdCtx.font = '700 32px Arial, Helvetica, sans-serif';
+          lcdCtx.fillText('~', safeL + 158, safeT + 124);
+        } else {
+          lcdCtx.font = '800 96px Arial, Helvetica, sans-serif';
+          lcdCtx.fillText(state.sym, safeL + 42, safeT + 88);
+        }
+      }
+
+      // Draw 3 or 4 vector chamfered 7-segment digit positions on right half
+      const digitsOnly = state.readout.replace(/\./g, '');
+      const hasDot = state.readout.includes('.');
+      const dotIndex = hasDot ? state.readout.indexOf('.') : -1;
+
+      const dW = 112;
+      const dH = 266;
+      const dT = 22;
+      const gap = 28;
+      const dY = safeT + 88;
+      const maxSlots = 4;
+      const rightEdge = safeL + safeW - 146; // Room for unit at top-right
+
+      // Pre-fill unused leftmost slots with subtle ghost 8s
+      const startSlot = maxSlots - digitsOnly.length;
+      for (let slot = 0; slot < maxSlots; slot++) {
+        const dx = rightEdge - (maxSlots - slot) * dW - (maxSlots - 1 - slot) * gap;
+        const char = slot >= startSlot ? digitsOnly[slot - startSlot] : '';
+        drawVectorDigit(lcdCtx, dx, dY, dW, dH, dT, char, ink, ghost);
+
+        // Draw crisp decimal point right after matching digit slot
+        if (hasDot && slot - startSlot === dotIndex - 1) {
+          lcdCtx.fillStyle = ink;
+          lcdCtx.fillRect(dx + dW + 5, dY + dH - 22, 18, 22);
+        }
+      }
+
+      // Top-right unit symbol (V, Ω, Ωm)
+      if (state.unit) {
+        lcdCtx.fillStyle = ink;
+        lcdCtx.font = state.unit.length > 1
+          ? '800 58px Arial, Helvetica, sans-serif'
+          : '800 84px Arial, Helvetica, sans-serif';
+        lcdCtx.textAlign = 'left';
+        lcdCtx.textBaseline = 'top';
+        lcdCtx.fillText(state.unit, rightEdge + 26, safeT + 82);
+      }
+
+      lcdTexture.needsUpdate = true;
+    }
+
+    // --- 3B. HIGH-RES FRONT FACEPLATE TEXTURE (2048 × 1456) ---
+    function createFaceplateTexture() {
+      const W = 2048;
+      const H = 1456;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+
+      const px = (u) => u * W;
+      const py = (v) => v * H;
+
+      // Satin charcoal-gray faceplate base (#36383b)
+      ctx.fillStyle = '#36383b';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle outer bay tint
+      ctx.fillStyle = '#323438';
+      ctx.fillRect(0, 0, px(0.225), H);
+      ctx.fillRect(px(0.805), 0, W - px(0.805), H);
+
+      // Vertical recessed seam grooves separating 3 bays
+      [0.225, 0.805].forEach((u) => {
+        ctx.strokeStyle = '#1e2022';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(px(u), 0); ctx.lineTo(px(u), H);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#4e5257';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px(u) + 4, 0); ctx.lineTo(px(u) + 4, H);
+        ctx.stroke();
+      });
+
+      // Right column horizontal dividers for 5 terminal bays
+      [0.20, 0.40, 0.60, 0.80].forEach((v) => {
+        ctx.strokeStyle = '#5c6066';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(px(0.805), py(v));
+        ctx.lineTo(W, py(v));
+        ctx.stroke();
+      });
+
+      // Left column button labels
+      ctx.fillStyle = '#f2f4f7';
+      ctx.font = '700 28px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      ctx.fillText('START',   px(0.132), py(0.155));
+      ctx.fillText('STOP',    px(0.132), py(0.195));
+
+      ctx.fillText('DISPLAY', px(0.128), py(0.320));
+      ctx.fillText('MENU',    px(0.128), py(0.360));
+
+      ctx.fillText('CHANGE',  px(0.128), py(0.640));
+      ctx.fillText('POLE',    px(0.128), py(0.680));
+
+      ctx.fillText('SELECT',  px(0.132), py(0.825));
+
+      // Top header banner above LCD
+      const bX = px(0.245);
+      const bY = py(0.025);
+      const bW = px(0.540);
+      const bH = py(0.056);
+      const yW = bW * 0.22;
+
+      ctx.fillStyle = '#f0b300';
+      ctx.fillRect(bX, bY, yW, bH);
+      ctx.fillStyle = '#141618';
+      ctx.font = '900 40px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FLUKE', bX + yW / 2, bY + bH / 2 + 2);
+
+      ctx.fillStyle = '#181a1d';
+      ctx.fillRect(bX + yW, bY, bW - yW, bH);
+      ctx.fillStyle = '#f4f6f8';
+      ctx.font = '800 32px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('1625', bX + yW + 18, bY + bH / 2 + 1);
+      ctx.font = '600 21px Arial, Helvetica, sans-serif';
+      ctx.fillStyle = '#dfe4e8';
+      ctx.fillText('ADVANCED EARTH / GROUND TESTER', bX + yW + 106, bY + bH / 2 + 1);
+
+      // 3-column rotary selector legend table above knob
+      const tX = px(0.262);
+      const tY = py(0.422);
+      const tW = px(0.506);
+
+      ctx.fillStyle = '#eef1f4';
+      ctx.font = '600 19px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Earth/Ground Resistance (RE)', tX + tW * 0.27, tY + 12);
+      ctx.fillText('Resistance (RA)', tX + tW * 0.60, tY + 12);
+      ctx.fillText('Soil Resistivity (ρ)', tX + tW * 0.85, tY + 12);
+
+      const barY = tY + 34;
+      const barH = 34;
+      const seg1W = tW * 0.52;
+      const seg2W = tW * 0.14;
+      const seg3W = tW * 0.34;
+
+      ctx.fillStyle = '#d7dbdf';
+      ctx.fillRect(tX, barY, seg1W - 6, barH);
+      ctx.fillRect(tX + seg1W, barY, seg2W - 6, barH);
+      ctx.fillRect(tX + seg1W + seg2W, barY, seg3W, barH);
+
+      ctx.fillStyle = '#181a1d';
+      ctx.font = '800 24px Arial, Helvetica, sans-serif';
+      ctx.fillText('RE', tX + (seg1W - 6) / 2, barY + barH / 2 + 1);
+      ctx.fillText('RA', tX + seg1W + (seg2W - 6) / 2, barY + barH / 2 + 1);
+      ctx.fillText('ρ', tX + seg1W + seg2W + seg3W / 2, barY + barH / 2 + 1);
+
+      ctx.strokeStyle = '#9aa0a6';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(tX, barY + barH); ctx.lineTo(tX, py(0.64));
+      ctx.moveTo(tX + seg1W - 3, barY + barH); ctx.lineTo(tX + seg1W - 3, py(0.55));
+      ctx.moveTo(tX + seg1W + seg2W - 3, barY + barH); ctx.lineTo(tX + seg1W + seg2W - 3, py(0.55));
+      ctx.moveTo(tX + tW, barY + barH); ctx.lineTo(tX + tW, py(0.64));
+      ctx.stroke();
+
+      // Yellow-bordered clamp box icons
+      function drawClampBox(bx, by, bw, bh, dual) {
+        canvasRoundRect(ctx, bx, by, bw, bh, 6);
+        ctx.fillStyle = '#25272a';
+        ctx.fill();
+        ctx.strokeStyle = '#f0b300';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#f0b300';
+        ctx.fillStyle = '#f0b300';
+        ctx.lineWidth = 3;
+        if (dual) {
+          ctx.beginPath(); ctx.arc(bx + bw * 0.35, by + bh * 0.5, 11, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(bx + bw * 0.66, by + bh * 0.5, 11, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.font = '800 20px Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Ω', bx + bw * 0.32, by + bh * 0.52);
+          ctx.beginPath(); ctx.arc(bx + bw * 0.68, by + bh * 0.5, 11, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+      drawClampBox(tX + 18, barY + barH + 14, 96, 44, false);
+      drawClampBox(tX + 142, barY + barH + 14, 96, 44, true);
+
+      // 8 index dots & labels arcing around dial
+      const cx = px(0.515);
+      const cy = py(0.735);
+      const dotR = 226;
+      const arcLabels = [
+        { deg: -120, text: 'OFF',      rOff: 62 },
+        { deg: -92,  text: '3 POLE',   rOff: 82 },
+        { deg: -64,  text: '4 POLE',   rOff: 84 },
+        { deg: -36,  text: '4 POLE*',  rOff: 86 },
+        { deg: -8,   text: '2 POLE',   rOff: 78 },
+        { deg: 22,   text: 'RA 2P',    rOff: 82 },
+        { deg: 54,   text: '4 POLE',   rOff: 86 },
+        { deg: 86,   text: '3 POLE',   rOff: 86 }
+      ];
+      arcLabels.forEach((item) => {
+        const rad = (item.deg - 90) * Math.PI / 180;
+        ctx.fillStyle = '#f2f4f7';
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(rad) * dotR, cy + Math.sin(rad) * dotR, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '700 23px Arial, Helvetica, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.text, cx + Math.cos(rad) * (dotR + item.rOff), cy + Math.sin(rad) * (dotR + item.rOff));
+      });
+
+      // Small yellow/black warning triangle bottom-left of knob
+      const wx = px(0.285);
+      const wy = py(0.892);
+      ctx.beginPath();
+      ctx.moveTo(wx, wy - 28);
+      ctx.lineTo(wx + 30, wy + 22);
+      ctx.lineTo(wx - 30, wy + 22);
+      ctx.closePath();
+      ctx.fillStyle = '#f0b300';
+      ctx.fill();
+      ctx.strokeStyle = '#181a1d';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = '#181a1d';
+      ctx.font = '900 30px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', wx, wy + 10);
+
+      // Right column terminal labels
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 27px Arial, Helvetica, sans-serif';
+      ctx.fillStyle = '#f0f2f5';
+      ctx.fillText('H / C2',  px(0.878), py(0.10));
+      ctx.fillText('S / P2',  px(0.878), py(0.30));
+      ctx.fillText('ES / P1', px(0.878), py(0.70));
+      ctx.fillText('E / C1',  px(0.878), py(0.90));
+
+      ctx.fillStyle = '#f0b300';
+      ctx.strokeStyle = '#f0b300';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(px(0.848), py(0.50), 18, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = '800 20px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DC', px(0.848), py(0.50) + 1);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // --- 3C. REAR SPECIFICATION LABEL TEXTURE ---
+    function createRearSpecLabelTexture() {
+      const W = 1280;
+      const H = 512;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#cfd4da');
+      grad.addColorStop(0.5, '#e2e6ea');
+      grad.addColorStop(1, '#c4cad2');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#68707a';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+
+      ctx.fillStyle = '#1b1e22';
+      ctx.fillRect(28, 28, W - 56, 76);
+
+      ctx.fillStyle = '#f0b300';
+      ctx.fillRect(46, 42, 185, 48);
+      ctx.fillStyle = '#111';
+      ctx.font = '900 36px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FLUKE', 138, 67);
+
+      ctx.fillStyle = '#f4f6f9';
+      ctx.font = '700 32px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('1625   ADVANCED EARTH / GROUND TESTER', 258, 67);
+
+      ctx.fillStyle = '#181a1e';
+      ctx.font = '800 30px Arial, Helvetica, sans-serif';
+      ctx.fillText('CAT III 300V   •   CAT IV 150V', 44, 152);
+
+      // Double-insulation symbol
+      ctx.strokeStyle = '#181a1e';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(520, 128, 44, 44);
+      ctx.strokeRect(530, 138, 24, 24);
+
+      ctx.font = '900 38px Arial, sans-serif';
+      ctx.fillText('CE', 606, 152);
+      ctx.font = '800 28px Arial, sans-serif';
+      ctx.fillText('cULus', 700, 152);
+      ctx.fillText('UKCA', 828, 152);
+
+      // Barcode
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(44, 270, 420, 96);
+      ctx.fillStyle = '#111316';
+      let bx = 60;
+      const pattern = [3, 1, 2, 4, 1, 2, 3, 1, 1, 3, 2, 2, 4, 1, 2, 1, 3, 2, 1, 4, 2, 1, 3, 1, 2, 3, 1, 2, 2, 1];
+      pattern.forEach((w, i) => {
+        if (i % 2 === 0) ctx.fillRect(bx, 282, w * 4.2, 54);
+        bx += w * 4.2 + 4;
+      });
+      ctx.font = '700 22px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('S/N: 51940281', 254, 352);
+
+      ctx.textAlign = 'left';
+      ctx.font = '700 24px Arial, Helvetica, sans-serif';
+      ctx.fillText('FLUKE CORPORATION  •  EVERETT, WA 98203 USA', 44, 214);
+      ctx.font = '800 22px Arial, Helvetica, sans-serif';
+      ctx.fillText('WARNING: Disconnect all test leads before opening battery cover.', 44, 434);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. BUILD THE 3D FLUKE 1625 ASSEMBLY (STRICT Z-LAYER SEPARATION)
+    // =========================================================================
+    const flukeGroup = new THREE.Group();
+    scene.add(flukeGroup);
+
+    const yellowMat = new THREE.MeshStandardMaterial({
+      color: 0xf0b300,
+      roughness: 0.55,
+      metalness: 0.0,
+      bumpMap: yellowGrain.bumpMap,
+      bumpScale: 0.012,
+      roughnessMap: yellowGrain.roughnessMap
+    });
+
+    const darkChassisMat = new THREE.MeshStandardMaterial({
+      color: 0x26282b,
+      roughness: 0.72,
+      metalness: 0.04,
+      bumpMap: plasticGrain.bumpMap,
+      bumpScale: 0.008
+    });
+
+    // --- 4A. MAIN SOLID DARK INNER CHASSIS (STRICTLY ENDS AT z = -0.08!) ---
+    const innerChassisGeo = new THREE.BoxGeometry(4.78, 3.44, 0.96);
+    const innerChassis = new THREE.Mesh(innerChassisGeo, darkChassisMat);
+    // Front face at: -0.56 + 0.48 = -0.08 (0.08 units safely behind LCD at z=0.00!)
+    innerChassis.position.set(0, 0, -0.56);
+    innerChassis.castShadow = true;
+    innerChassis.receiveShadow = true;
+    flukeGroup.add(innerChassis);
+
+    // --- 4B. OPAQUE LCD SCREEN PLANE (EXACTLY AT z = 0.00, renderOrder = 1) ---
+    let lcdLit = false;
+    let currentDialIndex = 4; // 2 POLE -> "0.0 V" with "U" symbol
+    renderLcdCanvas(lcdLit, DIAL_POSITIONS[currentDialIndex]);
+
+    const lcdMat = new THREE.MeshStandardMaterial({
+      map: lcdTexture,
+      roughness: 0.42,
+      metalness: 0.0,
+      emissive: new THREE.Color(0x000000),
+      emissiveMap: lcdTexture,
+      emissiveIntensity: 0.0,
+      transparent: false,
+      depthWrite: true,
+      side: THREE.FrontSide
+    });
+
+    const lcdMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(LCD_W + LCD_PAD_TOTAL, LCD_H + LCD_PAD_TOTAL),
+      lcdMat
+    );
+    lcdMesh.position.set(LCD_CX, LCD_CY, 0.00);
+    lcdMesh.castShadow = false;
+    lcdMesh.receiveShadow = false;
+    lcdMesh.renderOrder = 1;
+    flukeGroup.add(lcdMesh);
+
+    // --- 4C. FRONT FACEPLATE WITH TRUE RECTANGULAR CUTOUT HOLE (z = +0.035 to +0.095) ---
+    const faceplateShape = new THREE.Shape();
+    addRoundedRectPath(faceplateShape, -PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 0.14);
+
+    // True punched LCD window hole (straight clean walls, zero bevel encroachment!)
+    const lcdHole = new THREE.Path();
+    lcdHole.moveTo(LCD_CX - LCD_W / 2, LCD_CY - LCD_H / 2);
+    lcdHole.lineTo(LCD_CX + LCD_W / 2, LCD_CY - LCD_H / 2);
+    lcdHole.lineTo(LCD_CX + LCD_W / 2, LCD_CY + LCD_H / 2);
+    lcdHole.lineTo(LCD_CX - LCD_W / 2, LCD_CY + LCD_H / 2);
+    lcdHole.closePath();
+    faceplateShape.holes.push(lcdHole);
+
+    const faceplateGeo = new THREE.ExtrudeGeometry(faceplateShape, {
+      depth: 0.060, // spans from z = +0.035 to z = +0.095
+      bevelEnabled: false // Strictly zero bevel so no triangle cuts across the LCD hole
+    });
+
+    // Normalize planar UVs to [0, 1] across PANEL_W × PANEL_H so texture aligns perfectly
+    const fpPos = faceplateGeo.attributes.position;
+    const fpUv = faceplateGeo.attributes.uv;
+    for (let i = 0; i < fpPos.count; i++) {
+      const vx = fpPos.getX(i);
+      const vy = fpPos.getY(i);
+      fpUv.setXY(i, (vx + PANEL_W / 2) / PANEL_W, (vy + PANEL_H / 2) / PANEL_H);
+    }
+    fpUv.needsUpdate = true;
+
+    const faceplateSideMat = new THREE.MeshStandardMaterial({
+      color: 0x222428,
+      roughness: 0.78,
+      metalness: 0.05
+    });
+    const faceplateFrontMat = new THREE.MeshStandardMaterial({
+      map: createFaceplateTexture(),
+      bumpMap: plasticGrain.bumpMap,
+      bumpScale: 0.006,
+      roughness: 0.65,
+      metalness: 0.04
+    });
+
+    const faceplateMesh = new THREE.Mesh(faceplateGeo, [faceplateFrontMat, faceplateSideMat]);
+    faceplateMesh.position.z = 0.035;
+    faceplateMesh.receiveShadow = false; // Zero shadow acne on flat printed graphics
+    flukeGroup.add(faceplateMesh);
+
+    // --- 4D. PROTECTIVE ACRYLIC LENS PANE (STRICTLY AT z = +0.075, NO transmission!) ---
+    const lensMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.06,
+      roughness: 0.08,
+      metalness: 0.1,
+      depthWrite: false
+    });
+    const lensMesh = new THREE.Mesh(new THREE.PlaneGeometry(LCD_W, LCD_H), lensMat);
+    lensMesh.position.set(LCD_CX, LCD_CY, 0.075);
+    lensMesh.castShadow = false;
+    lensMesh.receiveShadow = false;
+    lensMesh.renderOrder = 4;
+    flukeGroup.add(lensMesh);
+
+    // --- 4E. YELLOW PROTECTIVE RUBBER HOLSTER (PERIMETER + CONCAVE BACK) ---
+    // Open front frame rim rising to z = +0.16 (never overlapping faceplate interior)
+    const rimShape = new THREE.Shape();
+    addRoundedRectPath(rimShape, -2.76, -2.04, 5.52, 4.08, 0.30);
+    const rimHole = new THREE.Path();
+    addRoundedRectPath(rimHole, -PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 0.14);
+    rimShape.holes.push(rimHole);
+
+    const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
+      depth: 1.24, // spans z = -1.08 to +0.16
+      bevelEnabled: true,
+      bevelThickness: 0.06,
+      bevelSize: 0.05,
+      bevelSegments: 5
+    });
+    const rimMesh = new THREE.Mesh(rimGeo, yellowMat);
+    rimMesh.position.z = -1.08;
+    rimMesh.castShadow = true;
+    rimMesh.receiveShadow = true;
+    flukeGroup.add(rimMesh);
+
+    // Asymmetric LEFT-SIDE strap-slot flange (-X side ONLY)
+    const flangeShape = new THREE.Shape();
+    addRoundedRectPath(flangeShape, -0.18, -1.86, 0.36, 3.72, 0.08);
+    const topSlot = new THREE.Path();
+    addRoundedRectPath(topSlot, -0.08, 0.24, 0.16, 1.32, 0.04);
+    const botSlot = new THREE.Path();
+    addRoundedRectPath(botSlot, -0.08, -1.56, 0.16, 1.32, 0.04);
+    flangeShape.holes.push(topSlot, botSlot);
+
+    const flangeGeo = new THREE.ExtrudeGeometry(flangeShape, {
+      depth: 0.24,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.025,
+      bevelSegments: 4
+    });
+    const flangeMesh = new THREE.Mesh(flangeGeo, yellowMat);
+    flangeMesh.position.set(-2.90, 0, -0.45);
+    flukeGroup.add(flangeMesh);
+
+    // Top edge molded grip ribs
+    [-0.95, -0.48, 0, 0.48, 0.95].forEach((rx) => {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 1.05), yellowMat);
+      rib.position.set(rx, 2.08, -0.44);
+      flukeGroup.add(rib);
+    });
+
+    // Left wall molded grip ribs
+    [-1.12, -0.74, -0.36, 0.02].forEach((ry) => {
+      const lRib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.72), yellowMat);
+      lRib.position.set(-2.80, ry, -0.52);
+      flukeGroup.add(lRib);
+    });
+
+    // --- 4F. FRONT 3D WIDGETS (MOUNTED AT z = +0.095) ---
+    const fpFrontZ = 0.095;
+
+    // 4 Left D-shaped rubber buttons (flat right edge, rounded left)
+    function addLeftDButton(vCenter, colorHex) {
+      const bW = 0.44;
+      const bH = 0.40;
+      const r = bH / 2;
+      const s = new THREE.Shape();
+      s.moveTo(0, -r);
+      s.lineTo(-(bW - r), -r);
+      s.absarc(-(bW - r), 0, r, -Math.PI / 2, Math.PI / 2, true);
+      s.lineTo(0, r);
+      s.closePath();
+
+      const g = new THREE.ExtrudeGeometry(s, {
+        depth: 0.07,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.02,
+        bevelSegments: 5
+      });
+      const m = new THREE.Mesh(
+        g,
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.62, metalness: 0.02 })
+      );
+      m.position.set(uToX(0.118), vToY(vCenter), fpFrontZ + 0.002);
+      flukeGroup.add(m);
+    }
+
+    addLeftDButton(0.175, 0xdedbd5); // START / STOP
+    addLeftDButton(0.340, 0x6f8eb2); // DISPLAY / MENU
+    addLeftDButton(0.660, 0x6f8eb2); // CHANGE / POLE
+    addLeftDButton(0.825, 0x2a2d30); // SELECT
+
+    // 3D Sculpted Rotary Selector Dial
+    const knobCx = uToX(0.515);
+    const knobCy = vToY(0.735);
+    const knobMat = new THREE.MeshStandardMaterial({ color: 0x303337, roughness: 0.46, metalness: 0.08 });
+
+    const dialSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.04, 36), darkChassisMat);
+    dialSkirt.rotation.x = Math.PI / 2;
+    dialSkirt.position.set(knobCx, knobCy, fpFrontZ + 0.02);
+    flukeGroup.add(dialSkirt);
+
+    const knobGroup = new THREE.Group();
+    knobGroup.position.set(knobCx, knobCy, fpFrontZ + 0.04);
+    knobGroup.rotation.z = -DIAL_POSITIONS[currentDialIndex].deg * Math.PI / 180;
+
+    const knobDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.39, 0.07, 36), knobMat);
+    knobDisc.rotation.x = Math.PI / 2;
+    knobGroup.add(knobDisc);
+
+    const ridgeShape = new THREE.Shape();
+    ridgeShape.moveTo(-0.072, -0.32);
+    ridgeShape.lineTo(0.072, -0.32);
+    ridgeShape.lineTo(0.032, 0.34);
+    ridgeShape.lineTo(-0.032, 0.34);
+    ridgeShape.closePath();
+    const ridgeGeo = new THREE.ExtrudeGeometry(ridgeShape, {
+      depth: 0.14,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.025,
+      bevelSegments: 4
+    });
+    const ridgeMesh = new THREE.Mesh(ridgeGeo, knobMat);
+    ridgeMesh.position.z = 0.015;
+    knobGroup.add(ridgeMesh);
+    flukeGroup.add(knobGroup);
+
+    // Right column 5 recessed terminal sockets
+    const sockBlack = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.48 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a84c, metalness: 0.88, roughness: 0.28 });
+
+    function addBananaJack(v) {
+      const g = new THREE.Group();
+      g.position.set(uToX(0.925), vToY(v), fpFrontZ + 0.02);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.175, 0.06, 28), sockBlack);
+      collar.rotation.x = Math.PI / 2;
+      g.add(collar);
+      const bore = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.095, 0.095, 0.07, 24),
+        new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.95 })
+      );
+      bore.rotation.x = Math.PI / 2;
+      bore.position.z = 0.002;
+      g.add(bore);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.011, 10, 24), brassMat);
+      ring.position.z = 0.018;
+      g.add(ring);
+      flukeGroup.add(g);
+    }
+
+    addBananaJack(0.10);
+    addBananaJack(0.30);
+    addBananaJack(0.70);
+    addBananaJack(0.90);
+
+    // Proprietary 3-chamber Y-divided DC socket
+    const dcSock = new THREE.Group();
+    dcSock.position.set(uToX(0.925), vToY(0.50), fpFrontZ + 0.02);
+    const dcOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.225, 0.065, 32), sockBlack);
+    dcOuter.rotation.x = Math.PI / 2;
+    dcSock.add(dcOuter);
+    const dcBore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.16, 0.07, 28),
+      new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.95 })
+    );
+    dcBore.rotation.x = Math.PI / 2;
+    dcSock.add(dcBore);
+    for (let i = 0; i < 3; i++) {
+      const spoke = new THREE.Mesh(
+        new THREE.BoxGeometry(0.026, 0.15, 0.055),
+        new THREE.MeshStandardMaterial({ color: 0x4b5058, roughness: 0.55 })
+      );
+      const ang = (i * Math.PI * 2) / 3 + Math.PI / 6;
+      spoke.position.set(Math.cos(ang) * 0.074, Math.sin(ang) * 0.074, 0.012);
+      spoke.rotation.z = ang - Math.PI / 2;
+      dcSock.add(spoke);
+    }
+    flukeGroup.add(dcSock);
+
+    // --- 4G. REAR PANEL, LABEL, BATTERY DOOR, FEET & KICKSTAND ---
+    const rearGroup = new THREE.Group();
+    rearGroup.position.set(0, 0, -1.06);
+    rearGroup.rotation.y = Math.PI;
+    flukeGroup.add(rearGroup);
+
+    // Molded dark rear backplate
+    const backPlate = new THREE.Mesh(new THREE.BoxGeometry(4.48, 3.16, 0.04), darkChassisMat);
+    backPlate.position.z = -0.02;
+    rearGroup.add(backPlate);
+
+    // Specification label sticker (offset safely outside rear shell, receiveShadow=false)
+    const specPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.38, 1.32),
+      new THREE.MeshStandardMaterial({ map: createRearSpecLabelTexture(), roughness: 0.44, metalness: 0.16 })
+    );
+    specPlate.position.set(0, 0.62, 0.015);
+    specPlate.receiveShadow = false;
+    rearGroup.add(specPlate);
+
+    // Recessed battery compartment door with captive screw slots
+    const battDoor = new THREE.Mesh(
+      new THREE.BoxGeometry(2.76, 1.18, 0.04),
+      new THREE.MeshStandardMaterial({ color: 0x33373d, roughness: 0.68 })
+    );
+    battDoor.position.set(0, -0.78, 0.01);
+    rearGroup.add(battDoor);
+
+    const screwMat = new THREE.MeshStandardMaterial({ color: 0xa0a8b2, metalness: 0.85, roughness: 0.28 });
+    [-0.9, 0.9].forEach((sx) => {
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.024, 24), screwMat);
+      screw.rotation.x = Math.PI / 2;
+      screw.position.set(sx, -1.16, 0.032);
+      rearGroup.add(screw);
+    });
+
+    // 4 dark charcoal corner rubber foot pads
+    const footMat = new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.85 });
+    [[-1.98, 1.32], [1.98, 1.32], [-1.98, -1.32], [1.98, -1.32]].forEach(([fx, fy]) => {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.08, 20), footMat);
+      foot.rotation.x = Math.PI / 2;
+      foot.position.set(fx, fy, 0.02);
+      rearGroup.add(foot);
+    });
+
+    // Articulated fold-out yellow kickstand
+    const kickstandPivot = new THREE.Group();
+    kickstandPivot.position.set(0, -0.06, 0.035);
+    rearGroup.add(kickstandPivot);
+
+    const kickLeg = new THREE.Mesh(new THREE.BoxGeometry(1.74, 1.32, 0.06), yellowMat);
+    kickLeg.position.set(0, -0.66, 0.025);
+    kickstandPivot.add(kickLeg);
+
+    // =========================================================================
+    // 5. INTERACTIVITY, DIAL RAYCASTING & TURNTABLE LOOP
+    // =========================================================================
+    flukeGroup.rotation.y = 0.28;
+    flukeGroup.rotation.x = -0.10;
+
+    let isRotating = true;
+    let isDragging = false;
+    let kickstandOpen = false;
+    let kickAngle = 0;
+
+    controls.addEventListener('start', () => { isDragging = true; });
+    controls.addEventListener('end', () => { isDragging = false; });
+
+    const modeToast = document.getElementById('mode-toast');
+    let toastTimer = null;
+    function showToast(text) {
+      modeToast.textContent = text;
+      modeToast.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => modeToast.classList.remove('visible'), 1700);
+    }
+
+    // Raycast click on rotary dial
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0, downY = 0;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects([knobDisc, ridgeMesh], true);
+      if (hits.length > 0) {
+        currentDialIndex = (currentDialIndex + 1) % DIAL_POSITIONS.length;
+        const pos = DIAL_POSITIONS[currentDialIndex];
+        knobGroup.rotation.z = -pos.deg * Math.PI / 180;
+        renderLcdCanvas(lcdLit, pos);
+        showToast(`Modo: ${pos.label}`);
+      }
+    });
+
+    // Control bar buttons
+    const btnPlay = document.getElementById('btn-play');
+    const iconPause = document.getElementById('icon-pause');
+    const iconPlay = document.getElementById('icon-play');
+    const labelPlay = document.getElementById('label-play');
+
+    btnPlay.addEventListener('click', () => {
+      isRotating = !isRotating;
+      btnPlay.classList.toggle('active', isRotating);
+      iconPause.style.display = isRotating ? 'block' : 'none';
+      iconPlay.style.display = isRotating ? 'none' : 'block';
+      labelPlay.textContent = isRotating ? 'Pausa' : 'Girar';
+    });
+
+    const btnKick = document.getElementById('btn-kickstand');
+    btnKick.addEventListener('click', () => {
+      kickstandOpen = !kickstandOpen;
+      btnKick.classList.toggle('active', kickstandOpen);
+    });
+
+    const btnLcd = document.getElementById('btn-lcd');
+    btnLcd.addEventListener('click', () => {
+      lcdLit = !lcdLit;
+      btnLcd.classList.toggle('active', lcdLit);
+      lcdMat.emissive.setHex(lcdLit ? 0x8ab84e : 0x000000);
+      lcdMat.emissiveIntensity = lcdLit ? 0.42 : 0.0;
+      renderLcdCanvas(lcdLit, DIAL_POSITIONS[currentDialIndex]);
+      lcdMat.needsUpdate = true;
+    });
+
+    let touchTimer = null;
+    window.addEventListener('touchstart', () => {
+      document.body.classList.add('show-controls');
+      if (touchTimer) clearTimeout(touchTimer);
+      touchTimer = setTimeout(() => document.body.classList.remove('show-controls'), 2400);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      const direction = camera.position.clone().sub(controls.target);
+      if (direction.lengthSq() > 0) {
+        direction.normalize().multiplyScalar(getIdealCameraDistance());
+        camera.position.copy(controls.target).add(direction);
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const delta = Math.min(clock.getDelta(), 0.05);
+
+      if (isRotating && !isDragging) {
+        flukeGroup.rotation.y += 0.35 * delta;
+      }
+
+      const targetKick = kickstandOpen ? -0.68 : 0;
+      kickAngle += (targetKick - kickAngle) * Math.min(1, delta * 8);
+      kickstandPivot.rotation.x = kickAngle;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    if (document.readyState === 'complete') {
+      animate();
+    } else {
+      window.addEventListener('load', animate, { once: true });
+    }
+  </script>
+</body>
+</html>

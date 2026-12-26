@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.cache import never_cache
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 from PIL import Image
@@ -27,6 +28,40 @@ from .models import (
     FotoCarrusel, FotoCatalogo, obtener_correo_enlazado, obtener_correo_solicitudes_admin,
 )
 from .paletas import PALETAS_POR_CODIGO, PALETA_POR_DEFECTO
+
+ANIMACIONES_3D_EQUIPOS = (
+    {
+        'slug': 'fluke-1625',
+        'archivo': 'fluke_1625_3d_turntable_viewer.html',
+        'titulo': 'Fluke 1625 — Comprobador de Tierra',
+    },
+    {
+        'slug': 'fluke-1773',
+        'archivo': 'fluke_1773_3d_turntable_viewer.html',
+        'titulo': 'Fluke 1773 — Analizador de Calidad Eléctrica',
+    },
+)
+ANIMACIONES_3D_POR_SLUG = {item['slug']: item for item in ANIMACIONES_3D_EQUIPOS}
+
+
+def _peso_texto_equipo(entrada):
+    detalles_visibles = list(entrada.detalles.all())[:3]
+    return len((entrada.titulo or '').strip()) + sum(
+        len((detalle.titulo or '').strip()) + len((detalle.descripcion or '').strip()) + 70
+        for detalle in detalles_visibles
+    )
+
+
+def _calcular_columnas_equipos(equipos):
+    visibles = equipos[:4]
+    if len(visibles) < 2:
+        return ''
+    pesos = [_peso_texto_equipo(entrada) for entrada in visibles]
+    promedio = sum(pesos) / len(pesos)
+    if promedio <= 0:
+        return ''
+    factores = [round(min(1.56, max(0.76, (peso / promedio) ** 1.35)), 2) for peso in pesos]
+    return ' '.join(f'minmax(0, {factor}fr)' for factor in factores)
 
 
 def contexto_apariencia(request):
@@ -148,6 +183,12 @@ def pagina(request):
             key=lambda entrada: (-len(entrada.detalles.all()), entrada.pk),
         )
 
+    equipos = sorted(
+        (entrada for entrada in catalogo if entrada.tipo == EntradaCatalogo.Tipo.EQUIPO),
+        key=lambda entrada: (-_peso_texto_equipo(entrada), -len(entrada.detalles.all()), entrada.pk),
+    )
+    columnas_equipos = _calcular_columnas_equipos(equipos)
+
     carruseles_por_clave = {carrusel.seccion.replace('-', '_'): carrusel for carrusel in carruseles}
     carrusel_servicios = carruseles_por_clave.get('servicios')
     fotos_respaldo_servicios = [
@@ -164,7 +205,9 @@ def pagina(request):
 
     return render(request, 'pagina_principal.html', {
         'servicios': _agrupar_por_cantidad(EntradaCatalogo.Tipo.SERVICIO),
-        'equipos': _agrupar_por_cantidad(EntradaCatalogo.Tipo.EQUIPO),
+        'equipos': equipos,
+        'columnas_equipos': columnas_equipos,
+        'animaciones_3d': ANIMACIONES_3D_EQUIPOS,
         'proyectos': _agrupar_por_cantidad(EntradaCatalogo.Tipo.PROYECTO),
         'empresa': empresa,
         'carruseles': carruseles_por_clave,
@@ -174,6 +217,19 @@ def pagina(request):
         'form': form,
         'correo_usuario_enlazado': correo_usuario,
     })
+
+
+@require_safe
+@xframe_options_sameorigin
+def animacion_3d(request, slug):
+    item = ANIMACIONES_3D_POR_SLUG.get(slug)
+    if not item:
+        raise Http404('Animación 3D no encontrada.')
+    ruta = settings.BASE_DIR / 'animacion' / item['archivo']
+    if not ruta.is_file():
+        raise Http404('Archivo de animación 3D no encontrado.')
+    contenido = ruta.read_text(encoding='utf-8')
+    return HttpResponse(contenido, content_type='text/html; charset=utf-8')
 
 
 @require_safe

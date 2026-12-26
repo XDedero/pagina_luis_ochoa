@@ -202,6 +202,56 @@ main section[id] {
     outline-offset: 4px;
 }
 
+.seccion--modelos-3d {
+    padding-block: clamp(1.5rem, 3vw, 2.75rem);
+    background: transparent;
+}
+
+.modelos-3d {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    align-items: start;
+    justify-items: center;
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+}
+
+.modelo-3d {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 34rem;
+    min-width: 0;
+    background: transparent;
+}
+
+.modelo-3d__escenario {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    min-height: clamp(17rem, 26vw, 24rem);
+    background: transparent;
+}
+
+.modelo-3d__marco {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color-scheme: normal;
+}
+
+.modelo-3d__titulo {
+    margin: 0.55rem 0 0;
+    color: var(--tinta, #f8fafc);
+    font-size: clamp(1rem, 1.35vw, 1.18rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    text-align: center;
+}
+
 .seccion {
     padding-block: clamp(3.5rem, 7vw, 6.5rem);
 }
@@ -284,6 +334,35 @@ main section[id] {
     align-items: start;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(0.85rem, 1.5vw, 1.25rem);
+}
+
+.servicios[data-catalogo-tipo="equipo"] {
+    align-items: stretch;
+    grid-auto-rows: 1fr;
+}
+
+.servicios[data-catalogo-tipo="equipo"] > .servicio {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.servicios[data-catalogo-tipo="equipo"] .servicio__cabecera {
+    min-height: 2.5rem;
+}
+
+.servicios[data-catalogo-tipo="equipo"] .servicio__lista {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.servicios[data-catalogo-tipo="equipo"] .servicio__item {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
 }
 
 .dos-columnas {
@@ -1513,6 +1592,10 @@ html.galeria-abierta {
         grid-template-columns: minmax(0, 42rem);
     }
 
+    .servicios[data-catalogo-tipo="equipo"]:not(.catalogo--una-columna):not(.catalogo--tres-columnas):not(.catalogo--cuatro-columnas) {
+        grid-template-columns: var(--columnas-equipos, repeat(2, minmax(0, 1fr)));
+    }
+
     .seccion--oscura {
         display: grid;
         box-sizing: border-box;
@@ -1527,11 +1610,19 @@ html.galeria-abierta {
     .catalogo--cuatro-columnas {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+
+    .servicios[data-catalogo-tipo="equipo"].catalogo--tres-columnas {
+        grid-template-columns: var(--columnas-equipos, repeat(3, minmax(0, 1fr)));
+    }
 }
 
 @media (min-width: 72rem) {
     .catalogo--cuatro-columnas {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .servicios[data-catalogo-tipo="equipo"].catalogo--cuatro-columnas {
+        grid-template-columns: var(--columnas-equipos, repeat(4, minmax(0, 1fr)));
     }
 }
 

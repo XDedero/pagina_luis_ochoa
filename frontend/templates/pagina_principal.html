@@ -5,10 +5,10 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=24">
-<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=16">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=25">
+<link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=17">
 <script src="{% static 'js/galeria.js' %}?v=5" defer></script>
-<script src="{% static 'js/carruseles.js' %}?v=14" defer></script>
+<script src="{% static 'js/carruseles.js' %}?v=15" defer></script>
 {% if correo_usuario_enlazado %}
     <script src="{% static 'js/solicitud-whatsapp.js' %}" defer></script>
 {% endif %}
@@ -42,6 +42,25 @@
         <h1 id="titulo-inicio">{{ empresa.portada_titulo }}</h1>
         <p class="hero__resumen">{{ empresa.portada_descripcion|linebreaksbr }}</p>
         <a class="boton boton--acento" href="#servicios">Ver servicios <span aria-hidden="true">&darr;</span></a>
+    </div>
+</section>
+
+<section class="seccion seccion--modelos-3d" id="modelos-3d" aria-label="Equipos en vista 3D">
+    <div class="contenedor">
+        <div class="modelos-3d">
+            {% for animacion in animaciones_3d %}
+                <article class="modelo-3d">
+                    <div class="modelo-3d__escenario">
+                        <iframe class="modelo-3d__marco"
+                            src="{% url 'animacion_3d' animacion.slug %}?v=1"
+                            title="Vista interactiva 3D de {{ animacion.titulo }}"
+                            loading="lazy"
+                            allowtransparency="true"></iframe>
+                    </div>
+                    <h3 class="modelo-3d__titulo">{{ animacion.titulo }}</h3>
+                </article>
+            {% endfor %}
+        </div>
     </div>
 </section>
 
@@ -132,7 +151,7 @@
                     {% include 'includes/tarjetas_servicios_producto.html' with items=servicios fotos_respaldo=fotos_respaldo_servicios intervalo=intervalo_servicios transicion=transicion_servicios es_administrador_sitio=es_administrador_sitio only %}
                 </div>
                 <div class="catalogo-panel" id="equipos" data-panel-catalogo="equipos" hidden>
-                    {% include 'includes/tarjetas_catalogo.html' with items=equipos tipo='equipo' unidad='característica' unidad_plural='características' only %}
+                    {% include 'includes/tarjetas_catalogo.html' with items=equipos tipo='equipo' unidad='característica' unidad_plural='características' columnas_equipos=columnas_equipos only %}
                 </div>
             </div>
             <button class="catalogo-flecha catalogo-flecha--next" type="button"
