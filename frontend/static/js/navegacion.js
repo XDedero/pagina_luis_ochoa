@@ -95,9 +95,12 @@ function desplazarASeccion(idSeccion, comportamiento) {
             new CustomEvent('sacmin:abrir-catalogo', { detail: { panel: 'equipos' } }),
         );
     }
+    const destino = idSeccion === 'equipos'
+        ? (seccion.closest('[data-conmutador-seccion]') || seccion)
+        : seccion;
     const behavior = comportamiento || (movimientoReducido.matches ? 'auto' : 'smooth');
     window.scrollTo({
-        top: obtenerDestinoCentrado(seccion),
+        top: obtenerDestinoCentrado(destino),
         behavior,
     });
     return true;

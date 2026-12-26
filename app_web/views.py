@@ -40,6 +40,16 @@ ANIMACIONES_3D_EQUIPOS = (
         'archivo': 'fluke_1773_3d_turntable_viewer.html',
         'titulo': 'Fluke 1773 — Analizador de Calidad Eléctrica',
     },
+    {
+        'slug': 'fluke-435-ii',
+        'archivo': 'fluke_435_series_ii_3d_turntable_viewer.html',
+        'titulo': 'Fluke 435 Serie II — Analizador de Energía',
+    },
+    {
+        'slug': 'fluke-thermal',
+        'archivo': 'fluke_thermal_imager_3d_turntable_viewer.html',
+        'titulo': 'Fluke Thermal — Cámara Termográfica',
+    },
 )
 ANIMACIONES_3D_POR_SLUG = {item['slug']: item for item in ANIMACIONES_3D_EQUIPOS}
 

@@ -77,8 +77,14 @@ class EdicionTests(TestCase):
         self.assertLess(html_inicio.index('id="modelos-3d"'), html_inicio.index('id="sobre-nosotros"'))
         self.assertIn(reverse('animacion_3d', args=['fluke-1625']), html_inicio)
         self.assertIn(reverse('animacion_3d', args=['fluke-1773']), html_inicio)
+        self.assertIn(reverse('animacion_3d', args=['fluke-435-ii']), html_inicio)
+        self.assertIn(reverse('animacion_3d', args=['fluke-thermal']), html_inicio)
         self.assertIn('Fluke 1625 — Comprobador de Tierra', html_inicio)
         self.assertIn('Fluke 1773 — Analizador de Calidad Eléctrica', html_inicio)
+        self.assertIn('Fluke 435 Serie II — Analizador de Energía', html_inicio)
+        self.assertIn('Fluke Thermal — Cámara Termográfica', html_inicio)
+        bloque_modelos = html_inicio[html_inicio.index('id="modelos-3d"'):html_inicio.index('id="sobre-nosotros"')]
+        self.assertIn('href="#equipos"', bloque_modelos)
         self.assertNotIn('id="equipos" aria-labelledby="titulo-equipos"', html_inicio)
         self.assertNotIn('id="catalogo-servicios"', html_inicio)
         self.assertLess(html_inicio.index('#sobre-nosotros'), html_inicio.index('#servicios'))
@@ -604,10 +610,10 @@ class EdicionTests(TestCase):
         ).delete()
         html_uno = self.client.get(reverse('inicio')).content.decode('utf-8')
         self.assertIn('class="servicios catalogo--una-columna" data-catalogo-tipo="equipo"', html_uno)
-        self.assertIn('portada.css?v=25', html_uno)
+        self.assertIn('portada.css?v=26', html_uno)
         self.assertIn('carruseles.css?v=17', html_uno)
         self.assertIn('nav.css?v=16', html_uno)
-        self.assertIn('navegacion.js?v=6', html_uno)
+        self.assertIn('navegacion.js?v=7', html_uno)
         self.assertIn('carruseles.js?v=15', html_uno)
         self.assertIn('galeria.js?v=5', html_uno)
         self.assertIn('width="51" height="51"', html_uno)
@@ -644,6 +650,9 @@ class EdicionTests(TestCase):
         self.assertIn('grid-auto-rows: 1fr;', css_portada)
         self.assertIn('.servicios[data-catalogo-tipo="equipo"]', css_portada)
         self.assertIn('.seccion--modelos-3d {', css_portada)
+        self.assertIn('grid-template-columns: repeat(4, minmax(0, 1fr));', css_portada)
+        self.assertIn('height: clamp(9.5rem, 13vw, 12.5rem);', css_portada)
+        self.assertIn('.modelos-3d__acciones {', css_portada)
         self.assertIn('color-scheme: normal;', css_portada)
         self.assertIn('margin: clamp(1.5rem, 2.75vw, 2.25rem) 0;', css_portada)
         self.assertIn('.boton-solicitar-servicio {', css_portada)
@@ -766,7 +775,7 @@ class EdicionTests(TestCase):
         self.assertEqual(cliente.get(f"{reverse('inicio')}?servicio=999999").status_code, 200)
 
     def test_sirve_animaciones_3d_transparentes_y_ordena_equipos_por_texto(self):
-        for slug in ('fluke-1625', 'fluke-1773'):
+        for slug in ('fluke-1625', 'fluke-1773', 'fluke-435-ii', 'fluke-thermal'):
             with self.subTest(slug=slug):
                 respuesta = self.client.get(reverse('animacion_3d', args=[slug]))
                 self.assertEqual(respuesta.status_code, 200)

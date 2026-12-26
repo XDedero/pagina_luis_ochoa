@@ -35,12 +35,12 @@
     /* Minimal hover-only frosted glass control bar at bottom center */
     .hover-controls {
       position: fixed;
-      bottom: 20px;
+      bottom: 6px;
       left: 50%;
       transform: translateX(-50%) translateY(8px);
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.32s ease, transform 0.32s ease;
@@ -58,15 +58,15 @@
     .pill-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 15px;
+      gap: 5px;
+      padding: 5px 10px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.25);
       background: rgba(18, 20, 24, 0.72);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       color: #f3f5f8;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 500;
       letter-spacing: 0.02em;
       cursor: pointer;
@@ -195,9 +195,9 @@
     const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.2, 60);
     function getIdealCameraDistance() {
       const aspect = window.innerWidth / window.innerHeight;
-      if (aspect < 0.75) return 15.8;
-      if (aspect < 1.0) return 12.6;
-      return 9.8;
+      if (aspect < 0.75) return 16.8;
+      if (aspect < 1.0) return 13.6;
+      return 11.0;
     }
     camera.position.set(0, 0.45, getIdealCameraDistance());
 

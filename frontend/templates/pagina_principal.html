@@ -5,7 +5,7 @@
 
 {% block extra_head %}
 <meta name="description" content="Servicios de electricidad, mecánica y mantenimiento industrial de SACMIN SpA en Valdivia, Chile.">
-<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=25">
+<link rel="stylesheet" href="{% static 'css/portada.css' %}?v=26">
 <link rel="stylesheet" href="{% static 'css/carruseles.css' %}?v=17">
 <script src="{% static 'js/galeria.js' %}?v=5" defer></script>
 <script src="{% static 'js/carruseles.js' %}?v=15" defer></script>
@@ -46,13 +46,13 @@
 </section>
 
 <section class="seccion seccion--modelos-3d" id="modelos-3d" aria-label="Equipos en vista 3D">
-    <div class="contenedor">
+    <div class="modelos-3d__contenedor">
         <div class="modelos-3d">
             {% for animacion in animaciones_3d %}
                 <article class="modelo-3d">
                     <div class="modelo-3d__escenario">
                         <iframe class="modelo-3d__marco"
-                            src="{% url 'animacion_3d' animacion.slug %}?v=1"
+                            src="{% url 'animacion_3d' animacion.slug %}?v=2"
                             title="Vista interactiva 3D de {{ animacion.titulo }}"
                             loading="lazy"
                             allowtransparency="true"></iframe>
@@ -60,6 +60,9 @@
                     <h3 class="modelo-3d__titulo">{{ animacion.titulo }}</h3>
                 </article>
             {% endfor %}
+        </div>
+        <div class="modelos-3d__acciones">
+            <a class="boton boton--acento modelos-3d__boton" href="#equipos">Ver equipos <span aria-hidden="true">&darr;</span></a>
         </div>
     </div>
 </section>

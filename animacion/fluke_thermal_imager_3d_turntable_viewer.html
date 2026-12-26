@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluke Thermal Imager — 3D Turntable</title>
+  <style>
+    /* Strictly transparent isolated presentation — ZERO background, floor, or cards */
+    :root, html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+      color-scheme: normal;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      border: none;
+      outline: none;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Sleek hover-only frosted glass control dock at bottom center */
+    .hover-dock {
+      position: fixed;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(18, 20, 24, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 20;
+      max-width: 94vw;
+      overflow-x: auto;
+    }
+
+    body.show-controls .hover-dock,
+    .hover-dock:hover {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #eef2f6;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.015em;
+      white-space: nowrap;
+      cursor: pointer;
+      outline: none;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(243, 167, 0, 0.65);
+    }
+
+    .dock-btn:active {
+      transform: scale(0.95);
+    }
+
+    .dock-btn.active {
+      background: #f3a700;
+      border-color: #f3a700;
+      color: #141618;
+      font-weight: 700;
+    }
+
+    .dock-btn svg {
+      width: 13px;
+      height: 13px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+    }
+
+    /* Discrete floating tooltip on interactive 3D parts */
+    .part-tooltip {
+      position: fixed;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(16, 18, 22, 0.78);
+      border: 1px solid rgba(243, 167, 0, 0.5);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 500;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -140%);
+      transition: opacity 0.15s ease;
+      z-index: 30;
+      white-space: nowrap;
+    }
+
+    .part-tooltip.visible {
+      opacity: 1;
+    }
+  </style>
+
+  <!-- ES Module Import Map pointing to jsDelivr Three.js r160 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="part-tooltip" id="tooltip"></div>
+
+  <!-- Minimal hover-only Spanish control dock -->
+  <div class="hover-dock" id="dock">
+    <button class="dock-btn active" id="btn-play" title="Pausar o reanudar rotación horizontal">
+      <svg id="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+      <svg id="icon-play" viewBox="0 0 24 24" style="display:none"><path d="M8 5v14l11-7z"/></svg>
+      <span id="label-play">Pausa</span>
+    </button>
+    <button class="dock-btn active" id="btn-cap" title="Abrir o cerrar tapa del lente">
+      <svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 0 0-8 8h2a6 6 0 1 1 12 0h2a8 8 0 0 0-8-8zm-9 10v2h18v-2H3z"/></svg>
+      <span>Tapa</span>
+    </button>
+    <div class="dock-sep"></div>
+    <button class="dock-btn active" data-mode="0">Ironbow</button>
+    <button class="dock-btn" data-mode="1">Arcoíris</button>
+    <button class="dock-btn" data-mode="2">Escala gris</button>
+    <button class="dock-btn" data-mode="3">Apagada</button>
+    <div class="dock-sep"></div>
+    <button class="dock-btn" id="btn-reset" title="Reiniciar vista de cámara">
+      <svg viewBox="0 0 24 24"><path d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+      <span>Reiniciar</span>
+    </button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. RENDERER, SCENE, CAMERA & PROCEDURAL STUDIO SOFTBOX ENVIRONMENT
+    // =========================================================================
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      premultipliedAlpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    document.body.appendChild(renderer.domElement);
+
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+    const scene = new THREE.Scene();
+    scene.background = null; // 100% transparent
+
+    // Procedural Studio Softbox Environment via PMREMGenerator.fromScene(envScene)
+    function createStudioEnvironment() {
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x282b30);
+
+      // Bright overhead neutral-warm strip softboxes
+      const overheadMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.05, 2.8) });
+      const strip1 = new THREE.Mesh(new THREE.PlaneGeometry(14, 3.5), overheadMat);
+      strip1.position.set(0, 8, 2);
+      strip1.rotation.x = Math.PI / 2;
+      envScene.add(strip1);
+
+      const strip2 = new THREE.Mesh(new THREE.PlaneGeometry(12, 2.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.6, 2.5) }));
+      strip2.position.set(0, 7.5, -5);
+      strip2.rotation.x = Math.PI / 2;
+      envScene.add(strip2);
+
+      // Left / Right cool-white fill panels
+      const coolMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 2.1, 2.4) });
+      const leftPanel = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), coolMat);
+      leftPanel.position.set(-9, 1, 0);
+      leftPanel.rotation.y = Math.PI / 2;
+      envScene.add(leftPanel);
+
+      const rightPanel = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.65, 1.9) }));
+      rightPanel.position.set(9, 1.5, 1);
+      rightPanel.rotation.y = -Math.PI / 2;
+      envScene.add(rightPanel);
+
+      // Front subtle reflection card
+      const frontCard = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 1.12, 1.16) }));
+      frontCard.position.set(0, 0.5, 10);
+      frontCard.rotation.y = Math.PI;
+      envScene.add(frontCard);
+
+      // Dark lower contrast card for crisp metallic / optical contrast
+      const lowerCard = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshBasicMaterial({ color: 0x0e1013 }));
+      lowerCard.position.set(0, -6, 0);
+      lowerCard.rotation.x = -Math.PI / 2;
+      envScene.add(lowerCard);
+
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const rt = pmrem.fromScene(envScene, 0.03);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    scene.environment = createStudioEnvironment();
+    scene.environmentIntensity = 0.85;
+
+    // Camera framed for ~72% viewport height at all angles
+    const camera = new THREE.PerspectiveCamera(33, window.innerWidth / window.innerHeight, 0.1, 100);
+    const defaultCamPos = new THREE.Vector3(3.25, 0.82, 5.65); // Hero 3/4 rear angle
+    const defaultCamDist = defaultCamPos.length();
+    camera.position.copy(defaultCamPos);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.minDistance = 2.2;
+    controls.maxDistance = 8.5;
+    controls.target.set(0, 0, 0);
+    controls.update();
+
+    // Studio Light Rig
+    const hemiLight = new THREE.HemisphereLight(0xf5f8ff, 0x3b3d42, 0.55);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff8eb, 1.4);
+    keyLight.position.set(4.5, 5.5, 4.8);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xdde8ff, 0.75);
+    fillLight.position.set(-4.8, 2.0, 4.2);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    rimLight.position.set(-2.5, 4.8, -5.5);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 2. PROCEDURAL PBR MICRO-GRAIN TEXTURES & MATERIALS
+    // =========================================================================
+    function createMicroGrainMaps(size, repeatX, repeatY, bBase, bSpread, rBase, rSpread) {
+      const bCanvas = document.createElement('canvas');
+      bCanvas.width = size; bCanvas.height = size;
+      const bCtx = bCanvas.getContext('2d');
+      const bImg = bCtx.createImageData(size, size);
+
+      const rCanvas = document.createElement('canvas');
+      rCanvas.width = size; rCanvas.height = size;
+      const rCtx = rCanvas.getContext('2d');
+      const rImg = rCtx.createImageData(size, size);
+
+      for (let i = 0; i < size * size; i++) {
+        const n = Math.random();
+        const bv = Math.floor(bBase + n * bSpread);
+        const rv = Math.floor(rBase + n * rSpread);
+        const idx = i * 4;
+        bImg.data[idx] = bv; bImg.data[idx + 1] = bv; bImg.data[idx + 2] = bv; bImg.data[idx + 3] = 255;
+        rImg.data[idx] = rv; rImg.data[idx + 1] = rv; rImg.data[idx + 2] = rv; rImg.data[idx + 3] = 255;
+      }
+      bCtx.putImageData(bImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      const bumpMap = new THREE.CanvasTexture(bCanvas);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(repeatX, repeatY);
+
+      const roughnessMap = new THREE.CanvasTexture(rCanvas);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(repeatX, repeatY);
+
+      return { bumpMap, roughnessMap };
+    }
+
+    const yellowGrain = createMicroGrainMaps(256, 4, 4, 118, 28, 86, 22);
+    const charcoalGrain = createMicroGrainMaps(256, 4, 4, 110, 40, 132, 26);
+    const rubberGrain = createMicroGrainMaps(256, 5, 5, 100, 62, 195, 28);
+
+    const yellowMat = new THREE.MeshStandardMaterial({
+      color: 0xf3a700,
+      roughness: 0.36,
+      metalness: 0.04,
+      bumpMap: yellowGrain.bumpMap,
+      bumpScale: 0.004,
+      roughnessMap: yellowGrain.roughnessMap
+    });
+
+    const charcoalMat = new THREE.MeshStandardMaterial({
+      color: 0x3b4046,
+      roughness: 0.56,
+      metalness: 0.05,
+      bumpMap: charcoalGrain.bumpMap,
+      bumpScale: 0.006,
+      roughnessMap: charcoalGrain.roughnessMap
+    });
+
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: 0x1c1f23,
+      roughness: 0.82,
+      metalness: 0.02,
+      bumpMap: rubberGrain.bumpMap,
+      bumpScale: 0.009,
+      roughnessMap: rubberGrain.roughnessMap
+    });
+
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0xbac0c8,
+      metalness: 0.88,
+      roughness: 0.28
+    });
+
+    const germaniumMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e2038,
+      metalness: 0.82,
+      roughness: 0.08,
+      iridescence: 1.0,
+      iridescenceIOR: 1.7,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04
+    });
+
+    const triggerMat = new THREE.MeshStandardMaterial({
+      color: 0x4e7686,
+      roughness: 0.52,
+      metalness: 0.08,
+      bumpMap: rubberGrain.bumpMap,
+      bumpScale: 0.005
+    });
+
+    // Helper functions
+    function addRoundedRect(path, x, y, w, h, r) {
+      path.moveTo(x + r, y);
+      path.lineTo(x + w - r, y);
+      path.quadraticCurveTo(x + w, y, x + w, y + r);
+      path.lineTo(x + w, y + h - r);
+      path.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      path.lineTo(x + r, y + h);
+      path.quadraticCurveTo(x, y + h, x, y + h - r);
+      path.lineTo(x, y + r);
+      path.quadraticCurveTo(x, y, x + r, y);
+    }
+
+    function canvasRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL DECAL TEXTURES (BADGES, BEZEL LOGO, COMPLIANCE, KEYCAPS)
+    // =========================================================================
+    function createSideBadgeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#24272c';
+      canvasRoundRect(ctx, 4, 4, 504, 248, 20);
+      ctx.fill();
+      ctx.strokeStyle = '#15171a';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      // Bold Fluke yellow top header bar
+      ctx.fillStyle = '#f3a700';
+      ctx.fillRect(20, 20, 472, 92);
+      ctx.fillStyle = '#111316';
+      ctx.font = '900 68px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FLUKE', 256, 68);
+
+      // Lower dark charcoal half with crisp white text
+      ctx.fillStyle = '#f2f4f7';
+      ctx.font = '700 40px Arial, Helvetica, sans-serif';
+      ctx.fillText('THERMAL IMAGER', 256, 160);
+      ctx.fillStyle = '#9aa3ad';
+      ctx.font = '600 26px Arial, Helvetica, sans-serif';
+      ctx.fillText('IR FUSION', 256, 206);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    function createBezelLogoTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 80;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 512, 80);
+      ctx.fillStyle = '#141619';
+      ctx.font = '900 52px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FLUKE', 256, 42);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    function createLaserWarningTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f3b700';
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 248, 120);
+
+      // Laser starburst icon
+      ctx.fillStyle = '#d92626';
+      ctx.beginPath();
+      ctx.arc(54, 64, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d92626';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(54 + Math.cos(a) * 18, 64 + Math.sin(a) * 18);
+        ctx.lineTo(54 + Math.cos(a) * 32, 64 + Math.sin(a) * 32);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#111';
+      ctx.font = '900 28px Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('CAUTION', 100, 52);
+      ctx.font = '800 24px Arial, sans-serif';
+      ctx.fillText('LASER', 100, 86);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createCompliancePlateTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d5dae0';
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = '#50565e';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, 500, 244);
+
+      ctx.fillStyle = '#1b1e22';
+      ctx.font = '800 24px Arial, Helvetica, sans-serif';
+      ctx.fillText('FLUKE CORP. • EVERETT, WA', 24, 44);
+      ctx.font = '700 21px Arial, Helvetica, sans-serif';
+      ctx.fillText('IP54  •  CLASS 2 LASER  •  CE  •  FCC', 24, 86);
+
+      // Barcode
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(24, 114, 340, 84);
+      ctx.fillStyle = '#111';
+      let bx = 38;
+      const pat = [3,1,2,3,1,2,4,1,2,2,1,3,1,2,1,4,2,1,3,1,2,3,1,2,1,3];
+      pat.forEach((w, i) => {
+        if (i % 2 === 0) ctx.fillRect(bx, 124, w * 4.5, 48);
+        bx += w * 4.5 + 4;
+      });
+      ctx.font = '700 18px monospace';
+      ctx.fillText('S/N: 71928405', 38, 190);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    function createKeyDecal(bgHex, fgHex, text, type = 'text') {
+      const c = document.createElement('canvas');
+      c.width = 160; c.height = 112;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.fillStyle = fgHex;
+      ctx.strokeStyle = fgHex;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (type === 'text') {
+        ctx.font = '800 50px Arial, Helvetica, sans-serif';
+        ctx.fillText(text, 80, 58);
+      } else if (type === 'memory') {
+        // Miniature image/save icon
+        ctx.lineWidth = 7;
+        ctx.strokeRect(42, 26, 76, 60);
+        ctx.beginPath();
+        ctx.arc(64, 46, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(46, 82);
+        ctx.lineTo(70, 58);
+        ctx.lineTo(86, 72);
+        ctx.lineTo(100, 54);
+        ctx.lineTo(114, 82);
+        ctx.closePath();
+        ctx.fill();
+      } else if (type === 'power') {
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(80, 60, 28, -Math.PI * 0.28, Math.PI * 1.28);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(80, 22);
+        ctx.lineTo(80, 56);
+        ctx.stroke();
+      } else if (type.startsWith('arrow-')) {
+        ctx.save();
+        ctx.translate(80, 56);
+        if (type === 'arrow-down') ctx.rotate(Math.PI);
+        if (type === 'arrow-left') ctx.rotate(-Math.PI / 2);
+        if (type === 'arrow-right') ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(0, -28);
+        ctx.lineTo(30, 22);
+        ctx.lineTo(-30, 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. HIGH-RESOLUTION DYNAMIC THERMAL LCD (1024 × 768)
+    // =========================================================================
+    const lcdCanvas = document.createElement('canvas');
+    lcdCanvas.width = 1024;
+    lcdCanvas.height = 768;
+    const lcdCtx = lcdCanvas.getContext('2d');
+    const lcdTex = new THREE.CanvasTexture(lcdCanvas);
+    lcdTex.colorSpace = THREE.SRGBColorSpace;
+    lcdTex.anisotropy = maxAniso;
+
+    // Pre-generate normalized 2D thermal heat-map buffer (256x192) for blazing fast palette switching
+    const MAP_W = 256;
+    const MAP_H = 192;
+    const heatData = new Float32Array(MAP_W * MAP_H);
+
+    function buildThermalHeatField() {
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          const nx = x / MAP_W;
+          const ny = y / MAP_H;
+
+          // Ambient electrical cabinet base (cool)
+          let h = 0.08 + 0.06 * Math.sin(nx * 5.0) * Math.cos(ny * 4.0);
+
+          // Vertical switchboard enclosure pillar silhouette
+          if (nx > 0.24 && nx < 0.78) {
+            h += 0.14 * (1 - Math.abs(nx - 0.51) / 0.27);
+          }
+
+          // Vertical glowing hot electrical busbar (center-right)
+          const barDist = Math.abs(nx - (0.57 + 0.015 * Math.sin(ny * 9.0)));
+          if (ny > 0.12 && ny < 0.88) {
+            h += Math.exp(-(barDist * barDist) / 0.0042) * 0.55;
+          }
+
+          // Intense hotspot breaker connection node #1 (brightest white-yellow-orange)
+          const d1x = nx - 0.56, d1y = ny - 0.44;
+          h += Math.exp(-(d1x * d1x + d1y * d1y * 0.65) / 0.011) * 0.82;
+
+          // Secondary hot breaker lug #2
+          const d2x = nx - 0.58, d2y = ny - 0.66;
+          h += Math.exp(-(d2x * d2x + d2y * d2y * 0.75) / 0.0065) * 0.68;
+
+          // Cooler left cable plume
+          const d3x = nx - 0.43, d3y = ny - 0.52;
+          h += Math.exp(-(d3x * d3x + d3y * d3y * 0.45) / 0.014) * 0.36;
+
+          // Soft heat plume rising upward
+          const d4x = nx - 0.57, d4y = ny - 0.24;
+          h += Math.exp(-(d4x * d4x + d4y * d4y * 0.55) / 0.009) * 0.34;
+
+          heatData[y * MAP_W + x] = Math.max(0, Math.min(1, h));
+        }
+      }
+    }
+    buildThermalHeatField();
+
+    function lerpPalette(t, stops) {
+      const clamped = Math.max(0, Math.min(1, t));
+      for (let i = 0; i < stops.length - 1; i++) {
+        const a = stops[i];
+        const b = stops[i + 1];
+        if (clamped >= a[0] && clamped <= b[0]) {
+          const f = (clamped - a[0]) / (b[0] - a[0]);
+          return [
+            Math.round(a[1] + (b[1] - a[1]) * f),
+            Math.round(a[2] + (b[2] - a[2]) * f),
+            Math.round(a[3] + (b[3] - a[3]) * f)
+          ];
+        }
+      }
+      const last = stops[stops.length - 1];
+      return [last[1], last[2], last[3]];
+    }
+
+    const PALETTES = [
+      // 0: Ironbow
+      [
+        [0.00, 12, 8, 42],
+        [0.20, 62, 12, 118],
+        [0.42, 152, 24, 134],
+        [0.64, 226, 76, 36],
+        [0.84, 250, 186, 24],
+        [1.00, 255, 252, 224]
+      ],
+      // 1: Arcoíris
+      [
+        [0.00, 10, 22, 110],
+        [0.22, 14, 128, 220],
+        [0.44, 22, 205, 130],
+        [0.66, 238, 220, 28],
+        [0.85, 240, 72, 24],
+        [1.00, 255, 245, 240]
+      ],
+      // 2: Escala gris
+      [
+        [0.00, 14, 16, 18],
+        [0.50, 128, 132, 136],
+        [1.00, 250, 252, 255]
+      ]
+    ];
+
+    const offscreenHeat = document.createElement('canvas');
+    offscreenHeat.width = MAP_W;
+    offscreenHeat.height = MAP_H;
+    const offCtx = offscreenHeat.getContext('2d');
+    const heatImg = offCtx.createImageData(MAP_W, MAP_H);
+
+    let lcdMode = 0; // 0: Ironbow, 1: Arcoíris, 2: Escala gris, 3: Apagada
+    let reticleOffsetY = 0;
+    let tempDrift = 0;
+    let captureFlashAlpha = 0;
+    let captureToastTimer = 0;
+
+    function drawThermalLCD() {
+      const W = lcdCanvas.width;
+      const H = lcdCanvas.height;
+
+      if (lcdMode === 3) {
+        // Sleek dark glossy powered-off screen
+        const g = lcdCtx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#0f1217');
+        g.addColorStop(0.5, '#090b0f');
+        g.addColorStop(1, '#12161c');
+        lcdCtx.fillStyle = g;
+        lcdCtx.fillRect(0, 0, W, H);
+        lcdTex.needsUpdate = true;
+        return;
+      }
+
+      const stops = PALETTES[lcdMode];
+      const data = heatImg.data;
+      for (let i = 0; i < MAP_W * MAP_H; i++) {
+        const rgb = lerpPalette(heatData[i], stops);
+        const idx = i * 4;
+        data[idx] = rgb[0];
+        data[idx + 1] = rgb[1];
+        data[idx + 2] = rgb[2];
+        data[idx + 3] = 255;
+      }
+      offCtx.putImageData(heatImg, 0, 0);
+
+      lcdCtx.imageSmoothingEnabled = true;
+      lcdCtx.drawImage(offscreenHeat, 0, 0, W, H);
+
+      // Subtle top status bar
+      lcdCtx.fillStyle = 'rgba(10, 12, 16, 0.58)';
+      lcdCtx.fillRect(0, 0, W, 56);
+
+      lcdCtx.fillStyle = '#f3a700';
+      lcdCtx.fillRect(18, 12, 118, 32);
+      lcdCtx.fillStyle = '#111';
+      lcdCtx.font = '900 24px Arial, Helvetica, sans-serif';
+      lcdCtx.textAlign = 'center';
+      lcdCtx.textBaseline = 'middle';
+      lcdCtx.fillText('FLUKE', 77, 29);
+
+      lcdCtx.fillStyle = '#f2f5f8';
+      lcdCtx.font = '700 24px monospace';
+      lcdCtx.textAlign = 'left';
+      lcdCtx.fillText('ε=0.95', 160, 29);
+      lcdCtx.textAlign = 'right';
+      lcdCtx.fillText('13:21', 918, 29);
+
+      // Battery icon
+      lcdCtx.strokeStyle = '#e5e9ed';
+      lcdCtx.lineWidth = 2.5;
+      lcdCtx.strokeRect(938, 18, 52, 22);
+      lcdCtx.fillStyle = '#e5e9ed';
+      lcdCtx.fillRect(990, 24, 5, 10);
+      lcdCtx.fillStyle = '#38d367';
+      lcdCtx.fillRect(942, 22, 38, 14);
+
+      // Right vertical thermal gradient legend bar (104° to 22°)
+      const barX = W - 62;
+      const barY = 92;
+      const barW = 28;
+      const barH = 540;
+      const grad = lcdCtx.createLinearGradient(0, barY, 0, barY + barH);
+      stops.forEach((s) => grad.addColorStop(1 - s[0], `rgb(${s[1]},${s[2]},${s[3]})`));
+      lcdCtx.fillStyle = grad;
+      lcdCtx.fillRect(barX, barY, barW, barH);
+      lcdCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+      lcdCtx.lineWidth = 2;
+      lcdCtx.strokeRect(barX, barY, barW, barH);
+
+      lcdCtx.fillStyle = '#ffffff';
+      lcdCtx.font = '700 26px monospace';
+      lcdCtx.textAlign = 'right';
+      lcdCtx.fillText('104°', barX + barW + 12, barY - 16);
+      lcdCtx.fillText('22°', barX + barW + 12, barY + barH + 22);
+
+      // Crisp center crosshair reticle reading ~84.6 °C
+      const rx = 568;
+      const ry = 352 + reticleOffsetY * 45;
+      lcdCtx.strokeStyle = 'rgba(255,255,255,0.92)';
+      lcdCtx.lineWidth = 3;
+      lcdCtx.beginPath();
+      lcdCtx.moveTo(rx - 30, ry); lcdCtx.lineTo(rx - 9, ry);
+      lcdCtx.moveTo(rx + 9, ry);  lcdCtx.lineTo(rx + 30, ry);
+      lcdCtx.moveTo(rx, ry - 30); lcdCtx.lineTo(rx, ry - 9);
+      lcdCtx.moveTo(rx, ry + 9);  lcdCtx.lineTo(rx, ry + 30);
+      lcdCtx.stroke();
+      lcdCtx.beginPath();
+      lcdCtx.arc(rx, ry, 18, 0, Math.PI * 2);
+      lcdCtx.stroke();
+
+      const tempVal = (84.6 + tempDrift - reticleOffsetY * 6.5).toFixed(1);
+      lcdCtx.fillStyle = 'rgba(10, 12, 16, 0.72)';
+      canvasRoundRect(lcdCtx, rx - 78, ry - 72, 156, 36, 6);
+      lcdCtx.fill();
+      lcdCtx.fillStyle = '#ffd166';
+      lcdCtx.font = '700 26px monospace';
+      lcdCtx.textAlign = 'center';
+      lcdCtx.fillText(`${tempVal} °C`, rx, ry - 53);
+
+      // Subtle footer bar
+      lcdCtx.fillStyle = 'rgba(10, 12, 16, 0.56)';
+      lcdCtx.fillRect(0, H - 48, W, 48);
+      lcdCtx.fillStyle = '#e6ebf0';
+      lcdCtx.font = '600 22px Arial, sans-serif';
+      lcdCtx.textAlign = 'center';
+      const pName = ['IRONBOW', 'ARCOÍRIS', 'ESCALA GRIS'][lcdMode] || '';
+      lcdCtx.fillText(`F1: RANGO    F2: ${pName}    F3: MENÚ`, W / 2 - 40, H - 23);
+
+      // Trigger shutter flash & CAPTURADO toast overlay
+      if (captureToastTimer > 0) {
+        lcdCtx.fillStyle = 'rgba(15, 18, 22, 0.85)';
+        canvasRoundRect(lcdCtx, W / 2 - 140, H / 2 - 36, 280, 72, 14);
+        lcdCtx.fill();
+        lcdCtx.strokeStyle = '#f3a700';
+        lcdCtx.lineWidth = 4;
+        lcdCtx.stroke();
+        lcdCtx.fillStyle = '#ffffff';
+        lcdCtx.font = '800 32px Arial, Helvetica, sans-serif';
+        lcdCtx.textAlign = 'center';
+        lcdCtx.fillText('CAPTURADO', W / 2, H / 2 + 2);
+      }
+
+      if (captureFlashAlpha > 0.01) {
+        lcdCtx.fillStyle = `rgba(255, 255, 255, ${captureFlashAlpha})`;
+        lcdCtx.fillRect(0, 0, W, H);
+      }
+
+      lcdTex.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 5. BUILD THE 3D FLUKE THERMAL IMAGER
+    //    +Z = REAR (LCD, keypad, grip back, battery latch)
+    //    -Z = FRONT (optical barrel, focus ring, IR lens, flip-up cap, trigger)
+    // =========================================================================
+    const rootPivot = new THREE.Group();
+    scene.add(rootPivot);
+
+    const cameraGroup = new THREE.Group();
+    rootPivot.add(cameraGroup);
+
+    const interactiveObjects = [];
+    function registerInteractive(mesh, label, onClick) {
+      mesh.userData = { interactive: true, label, onClick };
+      interactiveObjects.push(mesh);
+    }
+
+    // --- 5A. TILTED DISPLAY HEAD ASSEMBLY (rotation.x ≈ -0.175 rad) ---
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.82, 0.16);
+    headGroup.rotation.x = -0.175; // ~10° tilted upward toward operator
+    cameraGroup.add(headGroup);
+
+    // Tapered shield / rounded pentagon yellow outer shell with cutout hole
+    const headOuterShape = new THREE.Shape();
+    headOuterShape.moveTo(-0.48, 0.62);
+    headOuterShape.lineTo(0.48, 0.62);
+    headOuterShape.quadraticCurveTo(0.67, 0.62, 0.67, 0.42);
+    headOuterShape.lineTo(0.65, -0.04);
+    headOuterShape.quadraticCurveTo(0.63, -0.34, 0.48, -0.50);
+    headOuterShape.quadraticCurveTo(0.36, -0.62, 0.20, -0.62);
+    headOuterShape.lineTo(-0.20, -0.62);
+    headOuterShape.quadraticCurveTo(-0.36, -0.62, -0.48, -0.50);
+    headOuterShape.quadraticCurveTo(-0.63, -0.34, -0.65, -0.04);
+    headOuterShape.lineTo(-0.67, 0.42);
+    headOuterShape.quadraticCurveTo(-0.67, 0.62, -0.48, 0.62);
+
+    // True inner cavity hole so NO yellow geometry ever passes behind LCD
+    const headCavityHole = new THREE.Path();
+    addRoundedRect(headCavityHole, -0.54, -0.52, 1.08, 1.04, 0.12);
+    headOuterShape.holes.push(headCavityHole);
+
+    const yellowHeadGeo = new THREE.ExtrudeGeometry(headOuterShape, {
+      depth: 0.38,
+      bevelEnabled: true,
+      bevelThickness: 0.055,
+      bevelSize: 0.05,
+      bevelSegments: 6
+    });
+    const yellowHeadMesh = new THREE.Mesh(yellowHeadGeo, yellowMat);
+    yellowHeadMesh.position.z = -0.36;
+    headGroup.add(yellowHeadMesh);
+
+    // Top-center raised dark lip/ridge above the dark bezel
+    const topLip = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.16), charcoalMat);
+    topLip.position.set(0, 0.66, -0.06);
+    headGroup.add(topLip);
+
+    // Solid dark inner backing plate behind LCD cavity (z = -0.06)
+    const lcdBackPlate = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.12, 0.10), rubberMat);
+    lcdBackPlate.position.set(0, -0.02, -0.11);
+    headGroup.add(lcdBackPlate);
+
+    // Opaque 4:3 Thermal LCD Screen Plane (z = 0.00)
+    const lcdMat = new THREE.MeshStandardMaterial({
+      map: lcdTex,
+      roughness: 0.25,
+      metalness: 0.0,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: lcdTex,
+      emissiveIntensity: 0.75,
+      side: THREE.FrontSide
+    });
+    drawThermalLCD();
+
+    const lcdMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.70), lcdMat);
+    lcdMesh.position.set(0, 0.16, 0.00);
+    headGroup.add(lcdMesh);
+
+    // Extruded dark charcoal faceplate with TRUE punched rectangular LCD cutout hole
+    // Hole opening slightly tighter (0.90 x 0.66) for flawless oblique framing
+    const bezelShape = new THREE.Shape();
+    bezelShape.moveTo(-0.44, 0.57);
+    bezelShape.lineTo(0.44, 0.57);
+    bezelShape.quadraticCurveTo(0.56, 0.57, 0.56, 0.42);
+    bezelShape.lineTo(0.54, -0.02);
+    bezelShape.quadraticCurveTo(0.52, -0.28, 0.40, -0.44);
+    bezelShape.quadraticCurveTo(0.30, -0.56, 0.18, -0.56);
+    bezelShape.lineTo(-0.18, -0.56);
+    bezelShape.quadraticCurveTo(-0.30, -0.56, -0.40, -0.44);
+    bezelShape.quadraticCurveTo(-0.52, -0.28, -0.54, -0.02);
+    bezelShape.lineTo(-0.56, 0.42);
+    bezelShape.quadraticCurveTo(-0.56, 0.57, -0.44, 0.57);
+
+    const lcdHole = new THREE.Path();
+    lcdHole.moveTo(-0.45, 0.16 - 0.33);
+    lcdHole.lineTo(0.45, 0.16 - 0.33);
+    lcdHole.lineTo(0.45, 0.16 + 0.33);
+    lcdHole.lineTo(-0.45, 0.16 + 0.33);
+    lcdHole.closePath();
+    bezelShape.holes.push(lcdHole);
+
+    const bezelGeo = new THREE.ExtrudeGeometry(bezelShape, {
+      depth: 0.050,
+      bevelEnabled: false // Strictly unbeveled so no triangle encroaches the LCD hole
+    });
+    const bezelMesh = new THREE.Mesh(bezelGeo, charcoalMat);
+    bezelMesh.position.z = 0.005;
+    headGroup.add(bezelMesh);
+
+    // Thin protective clear polycarbonate cover (z = +0.032)
+    const polyCover = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.90, 0.66),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.07,
+        depthWrite: false,
+        roughness: 0.06,
+        metalness: 0.12
+      })
+    );
+    polyCover.position.set(0, 0.16, 0.032);
+    polyCover.renderOrder = 5;
+    headGroup.add(polyCover);
+
+    // Crisp FLUKE wordmark centered above LCD on dark bezel
+    const bezelLogo = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.32, 0.05),
+      new THREE.MeshBasicMaterial({ map: createBezelLogoTexture(), transparent: true })
+    );
+    bezelLogo.position.set(0, 0.528, 0.058);
+    headGroup.add(bezelLogo);
+
+    // Left & Right contoured recessed side nameplate badges
+    const badgeTex = createSideBadgeTexture();
+    const badgeMat = new THREE.MeshStandardMaterial({ map: badgeTex, roughness: 0.45, metalness: 0.08 });
+    [-1, 1].forEach((side) => {
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.36), badgeMat);
+      badge.position.set(side * 0.70, 0.14, -0.17);
+      badge.rotation.y = side * 0.04;
+      headGroup.add(badge);
+    });
+
+    // Lower Cheek Side Ports (Right: SD/USB rubber door, Left: oval port/Torx cover)
+    const sdPort = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.22), rubberMat);
+    sdPort.position.set(0.57, -0.38, -0.18);
+    sdPort.rotation.z = -0.52;
+    headGroup.add(sdPort);
+
+    const leftCap = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.22), rubberMat);
+    leftCap.position.set(-0.57, -0.38, -0.18);
+    leftCap.rotation.z = 0.52;
+    headGroup.add(leftCap);
+
+    const leftTorx = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.05, 16), steelMat);
+    leftTorx.rotation.z = Math.PI / 2 + 0.52;
+    leftTorx.position.set(-0.585, -0.38, -0.18);
+    headGroup.add(leftTorx);
+
+    // --- 5B. REAR KEYPAD LAYOUT (INDIVIDUAL 3D BEVELED KEYS, CLICKABLE) ---
+    const keypadZ = 0.055;
+    const keyAnimations = [];
+
+    function addKeypadButton(x, y, w, h, bgHex, fgHex, text, type, label, onClick, isCircle = false) {
+      let geo;
+      if (isCircle) {
+        geo = new THREE.CylinderGeometry(w / 2, w / 2, 0.036, 24);
+        geo.rotateX(Math.PI / 2);
+      } else {
+        const s = new THREE.Shape();
+        addRoundedRect(s, -w / 2, -h / 2, w, h, 0.022);
+        geo = new THREE.ExtrudeGeometry(s, {
+          depth: 0.028,
+          bevelEnabled: true,
+          bevelThickness: 0.01,
+          bevelSize: 0.008,
+          bevelSegments: 3
+        });
+      }
+      const capTex = createKeyDecal(bgHex, fgHex, text, type);
+      const sideMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(bgHex).multiplyScalar(0.85), roughness: 0.58 });
+      const topMat = new THREE.MeshStandardMaterial({ map: capTex, roughness: 0.48, metalness: 0.04 });
+
+      const group = new THREE.Group();
+      const baseZ = keypadZ + 0.002;
+      group.position.set(x, y, baseZ);
+      headGroup.add(group);
+
+      const body = new THREE.Mesh(geo, sideMat);
+      group.add(body);
+
+      const face = new THREE.Mesh(
+        isCircle ? new THREE.CircleGeometry(w * 0.44, 24) : new THREE.PlaneGeometry(w * 0.92, h * 0.88),
+        topMat
+      );
+      face.position.z = isCircle ? 0.019 : 0.039;
+      group.add(face);
+
+      const triggerPress = () => {
+        keyAnimations.push({ group, baseZ, t: 0 });
+        onClick();
+      };
+
+      registerInteractive(body, label, triggerPress);
+      registerInteractive(face, label, triggerPress);
+      return group;
+    }
+
+    // Row 1: F1, F2, F3, Memory/Review
+    addKeypadButton(-0.34, -0.25, 0.21, 0.085, '#a8b0bc', '#1a1e24', 'F1', 'text', 'F1: Rango', () => {
+      reticleOffsetY = reticleOffsetY === 0 ? -1 : 0;
+      drawThermalLCD();
+    });
+    addKeypadButton(-0.11, -0.25, 0.20, 0.085, '#7389a6', '#ffffff', 'F2', 'text', 'F2: Paleta', () => {
+      if (lcdMode === 3) return;
+      lcdMode = (lcdMode + 1) % 3;
+      syncModeButtons();
+      drawThermalLCD();
+    });
+    addKeypadButton(0.11, -0.25, 0.20, 0.085, '#7389a6', '#ffffff', 'F3', 'text', 'F3: Reiniciar retícula', () => {
+      reticleOffsetY = 0;
+      drawThermalLCD();
+    });
+    addKeypadButton(0.34, -0.25, 0.16, 0.085, '#464d56', '#ffffff', '', 'memory', 'Memoria / Revisión', () => {
+      captureToastTimer = 1.0;
+      drawThermalLCD();
+    });
+
+    // Small round Power button (right of Up arrow)
+    addKeypadButton(0.33, -0.37, 0.095, 0.095, '#30363e', '#2ee696', '', 'power', 'Encender / Apagar', () => {
+      setLcdMode(lcdMode === 3 ? 0 : 3);
+    }, true);
+
+    // 4-Way Blue-Slate Directional Arrows (NO center OK button)
+    addKeypadButton(0.0, -0.36, 0.14, 0.075, '#6f86a5', '#ffffff', '', 'arrow-up', 'Arriba', () => {
+      if (lcdMode === 3) return;
+      reticleOffsetY = Math.max(-1.6, reticleOffsetY - 0.5);
+      drawThermalLCD();
+    });
+    addKeypadButton(0.0, -0.49, 0.14, 0.075, '#6f86a5', '#ffffff', '', 'arrow-down', 'Abajo', () => {
+      if (lcdMode === 3) return;
+      reticleOffsetY = Math.min(1.6, reticleOffsetY + 0.5);
+      drawThermalLCD();
+    });
+    addKeypadButton(-0.19, -0.425, 0.13, 0.085, '#6f86a5', '#ffffff', '', 'arrow-left', 'Paleta anterior', () => {
+      if (lcdMode === 3) return;
+      setLcdMode((lcdMode + 2) % 3);
+    });
+    addKeypadButton(0.19, -0.425, 0.13, 0.085, '#6f86a5', '#ffffff', '', 'arrow-right', 'Siguiente paleta', () => {
+      if (lcdMode === 3) return;
+      setLcdMode((lcdMode + 1) % 3);
+    });
+
+    // --- 5C. FRONT DARK CHARCOAL OPTICAL BARREL & EXPOSED FOCUS RING (-Z) ---
+    const barrelGroup = new THREE.Group();
+    barrelGroup.position.set(0, 0.86, -0.24);
+    cameraGroup.add(barrelGroup);
+
+    // Main horizontal optical barrel housing behind yellow shell
+    const barrelBody = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.94, 0.72), charcoalMat);
+    barrelBody.position.set(0, 0, -0.18);
+    barrelGroup.add(barrelBody);
+
+    // Arched top hood
+    const hoodArch = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.49, 0.72, 32, 1, false, 0, Math.PI), charcoalMat);
+    hoodArch.rotation.z = Math.PI / 2;
+    hoodArch.rotation.y = Math.PI / 2;
+    hoodArch.position.set(0, 0.05, -0.18);
+    barrelGroup.add(hoodArch);
+
+    // Exposed Cylindrical Black Rubber Manual Focus Ring (48 vertical knurl ribs)
+    const focusRingGroup = new THREE.Group();
+    focusRingGroup.position.set(0, 0.02, -0.34);
+    barrelGroup.add(focusRingGroup);
+
+    const ringCore = new THREE.Mesh(new THREE.CylinderGeometry(0.405, 0.405, 0.30, 48), rubberMat);
+    ringCore.rotation.x = Math.PI / 2;
+    focusRingGroup.add(ringCore);
+
+    const ribGeo = new THREE.BoxGeometry(0.022, 0.032, 0.28);
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      const rib = new THREE.Mesh(ribGeo, rubberMat);
+      rib.position.set(Math.cos(a) * 0.408, Math.sin(a) * 0.408, 0);
+      rib.rotation.z = a - Math.PI / 2;
+      focusRingGroup.add(rib);
+    }
+
+    // Front stepped lens shroud ring (-Z)
+    const frontBezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.075, 16, 48), charcoalMat);
+    frontBezelRing.position.set(0, 0.02, -0.58);
+    barrelGroup.add(frontBezelRing);
+
+    const innerChamber = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.36, 0.14, 36),
+      new THREE.MeshStandardMaterial({ color: 0x101215, roughness: 0.9 })
+    );
+    innerChamber.rotation.x = Math.PI / 2;
+    innerChamber.position.set(0, 0.02, -0.52);
+    barrelGroup.add(innerChamber);
+
+    // Large centered Germanium IR Objective Lens (iridescent dark violet-indigo)
+    const irLens = new THREE.Mesh(new THREE.SphereGeometry(0.27, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.38), germaniumMat);
+    irLens.rotation.x = -Math.PI / 2;
+    irLens.position.set(0, 0.02, -0.60);
+    barrelGroup.add(irLens);
+
+    // Smaller visible-light digital camera lens (top-right inside front bezel)
+    const visBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.085, 0.06, 20), steelMat);
+    visBezel.rotation.x = Math.PI / 2;
+    visBezel.position.set(0.20, 0.25, -0.56);
+    barrelGroup.add(visBezel);
+
+    const visGlass = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 20, 14),
+      new THREE.MeshPhysicalMaterial({ color: 0x0a1420, metalness: 0.5, roughness: 0.08, clearcoat: 1.0 })
+    );
+    visGlass.position.set(0.20, 0.25, -0.58);
+    barrelGroup.add(visGlass);
+
+    // LED Flashlight Emitter & Laser Pointer Aperture
+    const ledDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.042, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0xfff5d6, emissive: 0xffe4a0, emissiveIntensity: 0.4, roughness: 0.2 })
+    );
+    ledDome.position.set(-0.20, 0.25, -0.57);
+    barrelGroup.add(ledDome);
+
+    const laserHole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.022, 0.05, 16),
+      new THREE.MeshStandardMaterial({ color: 0x2a0808, roughness: 0.6 })
+    );
+    laserHole.rotation.x = Math.PI / 2;
+    laserHole.position.set(0.0, 0.32, -0.58);
+    barrelGroup.add(laserHole);
+
+    const laserWarning = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.24, 0.12),
+      new THREE.MeshBasicMaterial({ map: createLaserWarningTexture() })
+    );
+    laserWarning.rotation.y = Math.PI;
+    laserWarning.position.set(0.22, -0.32, -0.60);
+    barrelGroup.add(laserWarning);
+
+    // Underside compliance / serial plate
+    const compPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.56, 0.28),
+      new THREE.MeshStandardMaterial({ map: createCompliancePlateTexture(), roughness: 0.48 })
+    );
+    compPlate.rotation.x = Math.PI / 2;
+    compPlate.position.set(0, -0.475, -0.22);
+    barrelGroup.add(compPlate);
+
+    // Recessed silver Torx T10 screws along optical seam
+    [[-0.495, -0.26, -0.02], [0.495, -0.26, -0.02], [-0.495, 0.22, -0.02], [0.495, 0.22, -0.02]].forEach(([sx, sy, sz]) => {
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 12), steelMat);
+      screw.rotation.z = Math.PI / 2;
+      screw.position.set(sx, sy, sz);
+      barrelGroup.add(screw);
+    });
+
+    // --- 5D. ARTICULATED HINGED CIRCULAR FLIP-UP LENS CAP ---
+    const hingeKnuckle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.10, 0.14), charcoalMat);
+    hingeKnuckle.position.set(0, 0.52, -0.54);
+    barrelGroup.add(hingeKnuckle);
+
+    const hingePin = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.36, 16), steelMat);
+    hingePin.rotation.z = Math.PI / 2;
+    hingePin.position.set(0, 0.52, -0.56);
+    barrelGroup.add(hingePin);
+
+    const capHingePivot = new THREE.Group();
+    capHingePivot.position.set(0, 0.52, -0.56);
+    barrelGroup.add(capHingePivot);
+
+    const capRadius = 0.46;
+    const capBody = new THREE.Mesh(new THREE.CylinderGeometry(capRadius, capRadius * 0.96, 0.075, 40), charcoalMat);
+    capBody.rotation.x = Math.PI / 2;
+    capBody.position.set(0, -0.46, -0.02);
+    capHingePivot.add(capBody);
+
+    // Subtle concentric stiffening ribs on concave inner side
+    [0.18, 0.30, 0.40].forEach((r) => {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 8, 36), rubberMat);
+      rib.position.set(0, -0.46, 0.018);
+      capHingePivot.add(rib);
+    });
+
+    // Prominent centered rectangular pull tab farthest from hinge
+    const pullTab = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.055), charcoalMat);
+    pullTab.position.set(0, -0.94, -0.01);
+    capHingePivot.add(pullTab);
+
+    let capOpen = true;
+    let currentCapAngle = 2.06; // ~118° flipped open upward by default
+    capHingePivot.rotation.x = currentCapAngle;
+
+    const toggleCap = () => {
+      capOpen = !capOpen;
+      btnCap.classList.toggle('active', capOpen);
+    };
+    registerInteractive(capBody, 'Abrir / Cerrar tapa', toggleCap);
+    registerInteractive(pullTab, 'Abrir / Cerrar tapa', toggleCap);
+
+    // --- 5E. ERGONOMIC TILTED PISTOL GRIP, TRIGGER & YELLOW BATTERY PACK ---
+    const gripGroup = new THREE.Group();
+    gripGroup.position.set(0, 0.24, 0.04);
+    gripGroup.rotation.x = 0.30; // ~17° backward tilt toward +Z
+    cameraGroup.add(gripGroup);
+
+    // Contoured grip shaft via smooth ExtrudeGeometry side profile
+    const gripProfile = new THREE.Shape();
+    gripProfile.moveTo(-0.26, 0.12);
+    gripProfile.lineTo(0.24, 0.12);
+    gripProfile.bezierCurveTo(0.28, -0.22, 0.26, -0.78, 0.28, -1.26);
+    gripProfile.lineTo(-0.28, -1.26);
+    gripProfile.bezierCurveTo(-0.24, -0.82, -0.28, -0.44, -0.44, -0.18); // Front trigger bulge
+    gripProfile.quadraticCurveTo(-0.48, -0.02, -0.26, 0.12);
+
+    const gripCoreGeo = new THREE.ExtrudeGeometry(gripProfile, {
+      depth: 0.44,
+      bevelEnabled: true,
+      bevelThickness: 0.075,
+      bevelSize: 0.055,
+      bevelSegments: 8
+    });
+    gripCoreGeo.rotateY(-Math.PI / 2); // Align profile to Y-Z plane
+    gripCoreGeo.translate(0.22, 0, 0);
+    const gripCore = new THREE.Mesh(gripCoreGeo, charcoalMat);
+    gripGroup.add(gripCore);
+
+    // Thick matte black textured rubber overmold wrapping rear (+Z) and sides
+    const overmoldGeo = new THREE.CylinderGeometry(0.28, 0.31, 1.06, 24, 1, false, -Math.PI * 0.65, Math.PI * 1.3);
+    const overmold = new THREE.Mesh(overmoldGeo, rubberMat);
+    overmold.position.set(0, -0.58, 0.06);
+    gripGroup.add(overmold);
+
+    // Recessed contoured teal-slate trigger button inside front finger groove
+    const triggerPivot = new THREE.Group();
+    triggerPivot.position.set(0, -0.18, -0.34);
+    gripGroup.add(triggerPivot);
+
+    const triggerShape = new THREE.Shape();
+    addRoundedRect(triggerShape, -0.09, -0.22, 0.18, 0.36, 0.05);
+    const triggerGeo = new THREE.ExtrudeGeometry(triggerShape, {
+      depth: 0.12,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.015,
+      bevelSegments: 4
+    });
+    const triggerMesh = new THREE.Mesh(triggerGeo, triggerMat);
+    triggerMesh.position.set(0, 0.02, -0.10);
+    triggerPivot.add(triggerMesh);
+
+    let triggerPull = 0;
+    registerInteractive(triggerMesh, 'Capturar imagen térmica', () => {
+      if (lcdMode === 3) return;
+      triggerPull = 1.0;
+      captureFlashAlpha = 0.85;
+      captureToastTimer = 1.15;
+      drawThermalLCD();
+    });
+
+    // Side wrist-strap eyelets on lower charcoal collar
+    [-0.31, 0.31].forEach((sx) => {
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.22), rubberMat);
+      slot.position.set(sx, -1.16, 0.04);
+      gripGroup.add(slot);
+    });
+
+    // Removable Fluke Yellow Bottom Battery Pack
+    const battShape = new THREE.Shape();
+    addRoundedRect(battShape, -0.34, -0.30, 0.68, 0.60, 0.12);
+    const battGeo = new THREE.ExtrudeGeometry(battShape, {
+      depth: 0.30,
+      bevelEnabled: true,
+      bevelThickness: 0.035,
+      bevelSize: 0.03,
+      bevelSegments: 5
+    });
+    battGeo.rotateX(Math.PI / 2);
+    const battMesh = new THREE.Mesh(battGeo, yellowMat);
+    battMesh.position.set(0, -1.32, 0.0);
+    gripGroup.add(battMesh);
+
+    // Rear (+Z) dark charcoal ribbed battery release latch
+    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.06), charcoalMat);
+    latch.position.set(0, -1.48, 0.32);
+    gripGroup.add(latch);
+
+    // Two underside recessed dark contact/screw ovals + 1/4"-20 tripod mount socket
+    [-0.18, 0.18].forEach((ox) => {
+      const oval = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 18), rubberMat);
+      oval.position.set(ox, -1.65, 0.0);
+      gripGroup.add(oval);
+    });
+
+    const tripodSocket = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 20), steelMat);
+    tripodSocket.position.set(0, -1.65, -0.14);
+    gripGroup.add(tripodSocket);
+
+    // Auto-center entire assembled Thermal Imager bounding box at (0, 0, 0)
+    const bbox = new THREE.Box3().setFromObject(cameraGroup);
+    const center = bbox.getCenter(new THREE.Vector3());
+    cameraGroup.position.sub(center);
+
+    // =========================================================================
+    // 6. HOVER DOCK CONTROLS, RAYCASTING & ANIMATION LOOP
+    // =========================================================================
+    let isRotating = true;
+    let isDragging = false;
+
+    controls.addEventListener('start', () => { isDragging = true; });
+    controls.addEventListener('end', () => { isDragging = false; });
+
+    const btnPlay = document.getElementById('btn-play');
+    const iconPause = document.getElementById('icon-pause');
+    const iconPlay = document.getElementById('icon-play');
+    const labelPlay = document.getElementById('label-play');
+
+    btnPlay.addEventListener('click', () => {
+      isRotating = !isRotating;
+      btnPlay.classList.toggle('active', isRotating);
+      iconPause.style.display = isRotating ? 'block' : 'none';
+      iconPlay.style.display = isRotating ? 'none' : 'block';
+      labelPlay.textContent = isRotating ? 'Pausa' : 'Girar';
+    });
+
+    const btnCap = document.getElementById('btn-cap');
+    btnCap.addEventListener('click', toggleCap);
+
+    const modeButtons = Array.from(document.querySelectorAll('.dock-btn[data-mode]'));
+    function syncModeButtons() {
+      modeButtons.forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.mode) === lcdMode);
+      });
+    }
+
+    function setLcdMode(next) {
+      lcdMode = next;
+      lcdMat.emissiveIntensity = lcdMode === 3 ? 0.0 : 0.75;
+      lcdMat.roughness = lcdMode === 3 ? 0.14 : 0.25;
+      syncModeButtons();
+      drawThermalLCD();
+    }
+
+    modeButtons.forEach((b) => {
+      b.addEventListener('click', () => setLcdMode(Number(b.dataset.mode)));
+    });
+
+    let resetAnimating = false;
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      resetAnimating = true;
+    });
+
+    renderer.domElement.addEventListener('dblclick', () => {
+      resetAnimating = true;
+    });
+
+    // Hover dock reveal timer
+    let hideDockTimer = null;
+    function revealDock() {
+      document.body.classList.add('show-controls');
+      if (hideDockTimer) clearTimeout(hideDockTimer);
+      hideDockTimer = setTimeout(() => {
+        document.body.classList.remove('show-controls');
+      }, 2600);
+    }
+    window.addEventListener('mousemove', revealDock);
+    window.addEventListener('touchstart', revealDock);
+
+    // Raycasting for clicking 3D parts + discrete hover tooltip
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltip = document.getElementById('tooltip');
+
+    let pointerDownX = 0, pointerDownY = 0;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownX = e.clientX;
+      pointerDownY = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0 && !isDragging) {
+        const hitObj = hits[0].object;
+        tooltip.textContent = hitObj.userData.label;
+        tooltip.style.left = `${e.clientX}px`;
+        tooltip.style.top = `${e.clientY}px`;
+        tooltip.classList.add('visible');
+        renderer.domElement.style.cursor = 'pointer';
+      } else {
+        tooltip.classList.remove('visible');
+        renderer.domElement.style.cursor = isDragging ? 'grabbing' : 'grab';
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects, false);
+      if (hits.length > 0) {
+        hits[0].object.userData.onClick();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      const aspect = window.innerWidth / window.innerHeight;
+      const dist = aspect < 0.75 ? defaultCamDist * 1.4 : (aspect < 1.0 ? defaultCamDist * 1.18 : defaultCamDist);
+      const direction = camera.position.clone().sub(controls.target);
+      if (direction.lengthSq() > 0) {
+        direction.normalize().multiplyScalar(dist);
+        camera.position.copy(controls.target).add(direction);
+      }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Main animation loop
+    const clock = new THREE.Clock();
+    let driftAccum = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Smooth horizontal turntable rotation (~0.35 rad/s)
+      if (isRotating && !isDragging) {
+        rootPivot.rotation.y += 0.35 * dt;
+      }
+
+      // Smooth articulated flip-up lens cap lerp
+      const targetCap = capOpen ? 2.06 : 0.0;
+      currentCapAngle += (targetCap - currentCapAngle) * Math.min(1, dt * 8);
+      capHingePivot.rotation.x = currentCapAngle;
+
+      // Trigger depression recoil
+      if (triggerPull > 0) {
+        triggerPull = Math.max(0, triggerPull - dt * 5.5);
+        triggerPivot.rotation.x = -0.18 * Math.sin(triggerPull * Math.PI);
+      }
+
+      // Keypress depression animations
+      for (let i = keyAnimations.length - 1; i >= 0; i--) {
+        const ka = keyAnimations[i];
+        ka.t += dt * 7;
+        if (ka.t >= 1) {
+          ka.group.position.z = ka.baseZ;
+          keyAnimations.splice(i, 1);
+        } else {
+          ka.group.position.z = ka.baseZ - 0.018 * Math.sin(ka.t * Math.PI);
+        }
+      }
+
+      // Shutter flash / CAPTURADO toast decay
+      let needsRedraw = false;
+      if (captureFlashAlpha > 0) {
+        captureFlashAlpha = Math.max(0, captureFlashAlpha - dt * 3.8);
+        needsRedraw = true;
+      }
+      if (captureToastTimer > 0) {
+        captureToastTimer = Math.max(0, captureToastTimer - dt);
+        if (captureToastTimer === 0) needsRedraw = true;
+      }
+
+      // Gentle ~1s live temperature drift
+      driftAccum += dt;
+      if (driftAccum >= 1.1 && lcdMode !== 3) {
+        driftAccum = 0;
+        tempDrift = (Math.random() - 0.5) * 0.8;
+        needsRedraw = true;
+      }
+
+      if (needsRedraw && lcdMode !== 3) {
+        drawThermalLCD();
+      }
+
+      // Smooth camera reset
+      if (resetAnimating) {
+        camera.position.lerp(defaultCamPos, Math.min(1, dt * 7));
+        controls.target.lerp(new THREE.Vector3(0, 0, 0), Math.min(1, dt * 7));
+        if (camera.position.distanceTo(defaultCamPos) < 0.02) {
+          camera.position.copy(defaultCamPos);
+          resetAnimating = false;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    if (document.readyState === 'complete') {
+      animate();
+    } else {
+      window.addEventListener('load', animate, { once: true });
+    }
+  </script>
+</body>
+</html>
