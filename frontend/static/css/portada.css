@@ -285,7 +285,7 @@ main section[id] {
     }
 }
 
-@media not all and (min-width: 32rem) {
+@media not all and (min-width: 21rem) {
     .modelos-3d {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -1666,9 +1666,53 @@ html.galeria-abierta {
 }
 
 @media not all and (min-width: 44rem) {
+    main {
+        overflow-x: clip;
+    }
+
+    main section[id] {
+        scroll-margin-top: var(--altura-nav);
+    }
+
     .contenedor,
     .hero__contenido {
-        width: calc(100% - 2rem);
+        width: calc(100% - 1.75rem);
+    }
+
+    .hero {
+        min-height: auto;
+        padding-block: 1.65rem 2rem;
+        gap: 1.15rem;
+    }
+
+    .hero__contenido {
+        order: 1;
+        margin-inline: auto;
+        padding-block: 0;
+    }
+
+    .hero__marca {
+        order: 2;
+        width: min(9.5rem, 44vw);
+        margin-inline: auto;
+    }
+
+    .hero h1 {
+        max-width: none;
+        margin: 0.55rem 0 0.75rem;
+        font-size: clamp(1.95rem, 8.2vw, 2.6rem);
+        line-height: 1.05;
+    }
+
+    .hero__resumen {
+        margin-bottom: 1.25rem;
+        font-size: 0.96rem;
+        line-height: 1.55;
+    }
+
+    .hero .boton {
+        min-height: 2.85rem;
+        padding: 0.65rem 1.25rem;
     }
 
     .hero__imagen {
@@ -1683,6 +1727,55 @@ html.galeria-abierta {
         );
     }
 
+    .seccion--modelos-3d {
+        padding-block: 0.85rem 1.35rem;
+    }
+
+    .modelos-3d__contenedor {
+        padding-inline: 0.75rem;
+    }
+
+    .modelos-3d {
+        gap: 0.7rem 0.55rem;
+    }
+
+    .modelo-3d__escenario {
+        height: clamp(7.75rem, 32vw, 9.75rem);
+    }
+
+    .modelo-3d__titulo {
+        margin-top: 0.25rem;
+        font-size: 0.76rem;
+        line-height: 1.22;
+    }
+
+    .modelos-3d__acciones {
+        margin-top: 1.15rem;
+    }
+
+    .seccion {
+        padding-block: 1.85rem;
+    }
+
+    .seccion h2 {
+        font-size: clamp(1.65rem, 7vw, 2.15rem);
+    }
+
+    .seccion--servicios {
+        padding-block: 1.35rem 1.75rem;
+    }
+
+    .seccion--servicios .panel-seccion__subtitulo {
+        margin: 0.65rem 0 0.9rem;
+    }
+
+    .seccion--servicios .panel-seccion__descripcion,
+    .seccion--servicios .cabecera-seccion__bloque[data-cabecera-panel="servicios"] > p:last-child,
+    .seccion--servicios .cabecera-seccion__bloque[data-cabecera-panel="servicios"] > .titulo-configurable:last-child,
+    .seccion--servicios .cabecera-seccion__bloque[data-cabecera-panel="equipos"] {
+        margin-bottom: 0.9rem;
+    }
+
     .cabecera-seccion {
         flex-direction: column;
     }
@@ -1692,6 +1785,90 @@ html.galeria-abierta {
     .proyectos,
     .dos-columnas {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .servicios[data-catalogo-tipo="equipo"] {
+        grid-auto-rows: auto;
+        align-items: start;
+    }
+
+    .servicios[data-catalogo-tipo="equipo"] > .servicio {
+        height: auto;
+    }
+
+    .servicios[data-catalogo-tipo="equipo"] .servicio__cabecera {
+        min-height: 0;
+    }
+
+    .servicios[data-catalogo-tipo="equipo"] .servicio__item {
+        flex: 0 1 auto;
+    }
+
+    .servicio-producto__inferior {
+        padding: 0.85rem 0.9rem 0.95rem;
+    }
+
+    .boton-solicitar-servicio {
+        min-height: 2.35rem;
+        padding: 0.4rem 0.95rem;
+        font-size: 0.84rem;
+    }
+
+    .ficha:hover {
+        transform: translateY(-2px);
+    }
+
+    .dos-columnas {
+        gap: 1.5rem;
+    }
+
+    .contacto__datos {
+        max-width: none;
+        margin: 1rem 0 0.65rem;
+    }
+
+    .formulario {
+        padding: 1.15rem;
+    }
+
+    .formulario .boton--enviar {
+        width: 100%;
+    }
+
+    .formulario__acciones-acceso .boton {
+        flex: 1 1 8.5rem;
+    }
+
+    .galeria-modal,
+    .galeria-modal:has(.servicio-modal) {
+        width: calc(100% - 1rem);
+        max-height: calc(100dvh - 1rem);
+        border-radius: 0.85rem;
+    }
+
+    .galeria-modal__panel {
+        padding: 1rem;
+    }
+
+    .galeria__cabecera {
+        margin-bottom: 1rem;
+        padding-inline-end: 2.85rem;
+    }
+
+    .servicio-modal__marco {
+        min-height: 11.5rem;
+        max-height: 40dvh;
+    }
+
+    .servicio-modal__control {
+        width: 2.2rem;
+        height: 2.2rem;
+        font-size: 1.35rem;
+    }
+
+    .servicio-modal__vacio {
+        min-height: 10rem;
+        padding: 1.25rem;
     }
 }
 

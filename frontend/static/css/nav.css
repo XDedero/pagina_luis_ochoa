@@ -475,7 +475,12 @@ body {
 
 @media not all and (min-width: 44rem) {
     :root {
-        --altura-nav: 4.75rem;
+        --altura-nav: 4.15rem;
+    }
+
+    .site-header {
+        position: sticky;
+        top: 0;
     }
 
     .site-nav {
@@ -498,10 +503,13 @@ body {
 
     .site-nav__menu {
         display: grid;
+        width: 2.75rem;
+        height: 2.75rem;
     }
 
     .site-nav__dialog[open] {
         display: block;
+        padding: 0.875rem 1rem 1rem;
     }
 
     .site-nav__links--dialog {
@@ -526,6 +534,17 @@ body {
     .site-nav__links--dialog a.site-nav__configuracion {
         width: 100%;
         height: auto;
+    }
+
+    .site-footer {
+        padding: 0.95rem 0.875rem;
+    }
+
+    .site-footer__contenido {
+        justify-content: center;
+        text-align: center;
+        gap: 0.4rem 0.75rem;
+        font-size: 0.84rem;
     }
 }
 
